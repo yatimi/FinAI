@@ -72,7 +72,7 @@ jobs:
       - name: Build and test
         env:
           RUN_UI_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.ui_tests }}
-          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'early' }}
+          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'late' }}
         run: |
           set -o pipefail
           started=$(date +%s)
