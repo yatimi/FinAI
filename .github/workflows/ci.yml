@@ -25,6 +25,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  domain-tests:
+    name: Domain tests
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
   build-and-test:
     name: Build and test
     runs-on: xcode-27
@@ -53,10 +61,6 @@ jobs:
                            if device['name'].removeprefix('iPhone ')[:1].isdigit()]
           if not preferred:
               raise SystemExit('No standard iOS 26 or 27 iPhone simulator available')
-          # Keep automatic checks on the baseline runtime when the image provides it.
-          # Manual regression still uses the newest available runtime.
-          if os.environ['GITHUB_EVENT_NAME'] != 'workflow_dispatch':
-              preferred.sort(key=lambda pair: not pair[0].endswith('.iOS-27-0'))
           runtime, device = preferred[0]
           print(f"Test destination: {device['name']} ({runtime})")
           with open(os.environ['GITHUB_ENV'], 'a') as output:
