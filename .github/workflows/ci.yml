@@ -14,7 +14,7 @@ on:
       simulator_boot:
         description: Simulator preparation for a full CI comparison
         type: choice
-        options: [early, late]
+        options: [early, late, automatic]
         default: early
 
 permissions:
@@ -72,7 +72,7 @@ jobs:
       - name: Build and test
         env:
           RUN_UI_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.ui_tests }}
-          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'late' }}
+          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'automatic' }}
         run: |
           set -o pipefail
           started=$(date +%s)
@@ -125,9 +125,12 @@ jobs:
             xcrun simctl bootstatus "$SIMULATOR_ID" -b > "$RUNNER_TEMP/FinAI-Simulator.log" 2>&1 &
             boot_pid=$!
           fi
-          wait "$boot_pid"
-          boot_pid=""
-          echo "Build and simulator ready: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Automatic checks let Xcode boot the destination when it starts testing.
+          if [[ -n "$boot_pid" ]]; then
+            wait "$boot_pid"
+            boot_pid=""
+            echo "Build and simulator ready: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           test_started=$(date +%s)
           echo test > "$RUNNER_TEMP/FinAI-Phase.txt"
           # Use this build's manifest to avoid resolving the package graph a second time.
