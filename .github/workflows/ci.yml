@@ -14,7 +14,7 @@ on:
       simulator_boot:
         description: Simulator preparation for a full CI comparison
         type: choice
-        options: [early, late]
+        options: [early, late, automatic]
         default: early
 
 permissions:
@@ -25,6 +25,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  domain-tests:
+    name: Domain tests
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
   build-and-test:
     name: Build and test
     runs-on: xcode-27
@@ -36,7 +44,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Choose a standard iPhone simulator
         run: |
-          xcodebuild -version
+          xcodebuild -version | tee "$RUNNER_TEMP/FinAI-Runner.log"
+          echo "XCODE_BUILD=$(awk '/^Build version / {print $3}' "$RUNNER_TEMP/FinAI-Runner.log")" >> "$GITHUB_ENV"
           xcrun simctl list devices available --json > /tmp/finai-devices.json
           python3 - <<'PYTHON'
           import json, os
@@ -53,7 +62,7 @@ jobs:
           if not preferred:
               raise SystemExit('No standard iOS 26 or 27 iPhone simulator available')
           runtime, device = preferred[0]
-          print(f"UI regression target: {device['name']} ({runtime})")
+          print(f"Test destination: {device['name']} ({runtime})")
           with open(os.environ['GITHUB_ENV'], 'a') as output:
               output.write('SIMULATOR_ID=' + device['udid'] + '\n')
           PYTHON
@@ -62,15 +71,20 @@ jobs:
         with:
           path: ${{ runner.temp }}/FinAI-SourcePackages
           key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('FinAI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+      # Share content-addressed compiler results, never build products or the build database.
+      - name: Cache Xcode compilations
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/FinAI-DerivedData/CompilationCache.noindex
+          key: compile-v1-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ hashFiles('FinAI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: Build and test
         env:
           RUN_UI_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.ui_tests }}
-          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'early' }}
+          SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'automatic' }}
         run: |
           set -o pipefail
           started=$(date +%s)
-          sysctl hw.ncpu hw.memsize > "$RUNNER_TEMP/FinAI-Runner.log"
-          xcodebuild -version >> "$RUNNER_TEMP/FinAI-Runner.log"
+          sysctl hw.ncpu hw.memsize >> "$RUNNER_TEMP/FinAI-Runner.log"
           echo "$SIMULATOR_BOOT_MODE" > "$RUNNER_TEMP/FinAI-BootMode.txt"
           python3 Scripts/sample-ci-runner.py "$RUNNER_TEMP" &
           sample_pid=$!
@@ -80,14 +94,18 @@ jobs:
             if [[ -n "$boot_pid" ]]; then kill "$boot_pid" 2>/dev/null || true; fi
           }
           trap cleanup EXIT
-          common_args=(
+          destination="platform=iOS Simulator,id=$SIMULATOR_ID"
+          build_args=(
             -project FinAI.xcodeproj
             -scheme FinAI
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
+            -destination "$destination"
             -derivedDataPath "$RUNNER_TEMP/FinAI-DerivedData"
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/FinAI-SourcePackages"
             -onlyUsePackageVersionsFromResolvedFile
             CODE_SIGNING_ALLOWED=NO
+            COMPILER_INDEX_STORE_ENABLE=NO
+            COMPILATION_CACHE_ENABLE_CACHING=YES
+            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES
           )
           # Keep automatic PR/push checks focused on the complete unit/integration target.
           # UI tests remain intact and run by default on workflow_dispatch.
@@ -103,24 +121,37 @@ jobs:
             boot_pid=$!
           fi
           echo build > "$RUNNER_TEMP/FinAI-Phase.txt"
-          xcodebuild build-for-testing "${common_args[@]}" "${test_selection[@]}" \
+          xcodebuild build-for-testing "${build_args[@]}" "${test_selection[@]}" \
             -showBuildTimingSummary \
             -skipMacroValidation 2>&1 | tee "$RUNNER_TEMP/FinAI-Build.log"
           echo "Build for testing: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          awk '/^Cache hit$/ {hits++} /^Cache miss$/ {misses++}
+               END {printf "Compiler cache reports: %d hits, %d misses\n", hits, misses}' \
+            "$RUNNER_TEMP/FinAI-Build.log" | tee -a "$GITHUB_STEP_SUMMARY"
           echo simulator-ready > "$RUNNER_TEMP/FinAI-Phase.txt"
           if [[ "$SIMULATOR_BOOT_MODE" == late ]]; then
             xcrun simctl bootstatus "$SIMULATOR_ID" -b > "$RUNNER_TEMP/FinAI-Simulator.log" 2>&1 &
             boot_pid=$!
           fi
-          wait "$boot_pid"
-          boot_pid=""
-          echo "Build and simulator ready: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Automatic checks let Xcode boot the destination when it starts testing.
+          if [[ -n "$boot_pid" ]]; then
+            wait "$boot_pid"
+            boot_pid=""
+            echo "Build and simulator ready: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           test_started=$(date +%s)
           echo test > "$RUNNER_TEMP/FinAI-Phase.txt"
-          xcodebuild test-without-building "${common_args[@]}" "${test_selection[@]}" \
+          # Use this build's manifest to avoid resolving the package graph a second time.
+          manifests=("$RUNNER_TEMP"/FinAI-DerivedData/Build/Products/*.xctestrun)
+          if [[ ${#manifests[@]} -ne 1 || ! -f "${manifests[0]}" ]]; then
+            echo "::error::Expected one test manifest from build-for-testing"
+            exit 1
+          fi
+          xcodebuild test-without-building -xctestrun "${manifests[0]}" \
+            -destination "$destination" "${test_selection[@]}" \
             -resultBundlePath "$RUNNER_TEMP/FinAI-Tests.xcresult" \
             -collect-test-diagnostics never \
-            -skipMacroValidation 2>&1 | tee "$RUNNER_TEMP/FinAI-Test.log"
+            2>&1 | tee "$RUNNER_TEMP/FinAI-Test.log"
           echo "Test execution and finalization: $(( $(date +%s) - test_started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
           echo complete > "$RUNNER_TEMP/FinAI-Phase.txt"
           echo "Build and test total: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"

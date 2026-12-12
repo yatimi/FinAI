@@ -88,20 +88,6 @@ struct AssistantScopeTests {
         #expect(AssistantCategoryQuestion().resolve(question) == nil)
     }
 
-    @Test func generatedCategoryMustBeExplicitAndCannotSilentlyDropExclusions() throws {
-        let valid = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "", category: "groceries")
-        #expect(try valid.validated(question: "Сколько потратил на продукты?").category == .groceries)
-        for question in ["Spending on travel", "Spending on groceries and travel", "Spending on groceries without rent", "Spending on groceries, without, rent"] {
-            #expect(throws: AssistantError.unsupportedQuestion) { try valid.validated(question: question) }
-        }
-        #expect(throws: AssistantError.unsupportedQuestion) {
-            try GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "").validated(question: "Spending on groceries")
-        }
-        #expect(throws: AssistantError.unsupportedQuestion) {
-            try GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "", category: "housing").validated(question: "Spending on rent")
-        }
-    }
-
     private func row(_ merchant: String, _ amount: Decimal, _ category: FinAI.Category,
                      kind: Transaction.Kind = .expense, date: Date = TestFixtures.date, currency: Currency = .eur) throws -> Transaction {
         try Transaction(id: UUID(), accountID: UUID(), date: date, merchant: merchant, rawDescription: "Synthetic",

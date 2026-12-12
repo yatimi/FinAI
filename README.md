@@ -166,6 +166,8 @@ The remaining target is divided over calendar months including the current month
 
 ## Tests
 
+For fast feedback on financial logic, run `swift test` from the repository root on macOS 26 or later with Xcode 27. The local package builds the same domain sources and tests without launching a simulator. CI runs this check in parallel with the iOS job, which still runs all of `FinAITests`.
+
 Use **Product → Test** in Xcode, or select an installed simulator from `xcrun simctl list devices available` and run:
 
 ```sh
