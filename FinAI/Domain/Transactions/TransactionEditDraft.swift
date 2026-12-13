@@ -22,8 +22,7 @@ struct TransactionEditDraft: Equatable, Sendable {
     init(transaction: Transaction, locale: Locale) {
         merchant = transaction.merchant
         date = transaction.date
-        amount = NSDecimalNumber(decimal: transaction.money.amount).stringValue
-            .replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+        amount = LocalizedAmount.text(transaction.money.amount, locale: locale)
         currencyCode = transaction.money.currency.code
         accountID = transaction.accountID
         direction = transaction.direction
@@ -38,7 +37,7 @@ struct TransactionEditDraft: Equatable, Sendable {
         guard date.timeIntervalSinceReferenceDate.isFinite else { throw TransactionEditError.invalidDate }
         let amount: Decimal
         do {
-            amount = try ImportValueParser().amount(self.amount, separator: locale.decimalSeparator == "," ? .comma : .dot)
+            amount = try LocalizedAmount.parse(self.amount, locale: locale)
             guard amount >= 0 else { throw TransactionEditError.invalidAmount }
         } catch { throw TransactionEditError.invalidAmount }
         let currency: Currency
