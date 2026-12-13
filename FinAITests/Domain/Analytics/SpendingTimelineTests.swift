@@ -10,6 +10,27 @@ import Testing
 @testable import FinAI
 
 struct SpendingTimelineTests {
+    @Test func skippedMidnightDoesNotMoveLaterDaysOrIncludeTomorrow() throws {
+        var calendar = TestFixtures.calendar
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+        let transition = try #require(calendar.date(from: DateComponents(year: 2024, month: 9, day: 8, hour: 12)))
+        let next = try #require(calendar.date(from: DateComponents(year: 2024, month: 9, day: 9)))
+        let rows = try [
+            TestFixtures.transaction(amount: 100, date: next),
+            TestFixtures.transaction(amount: 15, kind: .refund, date: next),
+            TestFixtures.transaction(amount: 3, currency: .usd, date: transition)
+        ]
+        let report = try SpendingAnalyticsService().analyze(rows, date: transition, calendar: calendar)
+        #expect(report.currencies.count == 2)
+        for item in report.currencies {
+            #expect(item.days.map { calendar.component(.day, from: $0.date) } == Array(1...30))
+            #expect(item.days.reduce(Decimal.zero) { $0 + $1.netSpending.amount } == item.current.amount)
+        }
+        let forecast = try MonthForecastService().forecast(rows, on: transition, calendar: calendar)
+        #expect(forecast.currencies.map { $0.recorded.currency } == [.usd])
+        #expect(forecast.remainingDays == 22)
+    }
+
     @Test func dailyTotalsReconcileWithReportAndKeepRefundsAndCurrenciesSeparate() throws {
         let calendar = TestFixtures.calendar
         let date = TestFixtures.date
