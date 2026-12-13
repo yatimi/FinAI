@@ -47,6 +47,14 @@ struct DuplicateEvidenceTests {
         #expect(reviewed.last?.duplicateMatches.map(\.source) == [.importRow(3), .importRow(2)])
     }
 
+    @Test func exactMatchOutranksEarlierNearbyEvidence() throws {
+        let yesterday = TestFixtures.date.addingTimeInterval(-86_400)
+        let rows = try [row(2, "REWE", date: yesterday), row(3, "REWE"), row(4, "REWE")]
+        let reviewed = try review(rows, saved: [])
+        #expect(reviewed.last?.duplicateMatches.map(\.reason) == [.exact, .nearbyDate])
+        #expect(reviewed.last?.duplicateMatches.map(\.source) == [.importRow(3), .importRow(2)])
+    }
+
     @Test func savedMatchesPrecedeImportedRowsEvenWhenEvidenceIsCapped() throws {
         let saved = try row(2, "REWE").transaction(accountID: accountID)
         let candidates = try (2...6).map { try row($0, "REWE") }
