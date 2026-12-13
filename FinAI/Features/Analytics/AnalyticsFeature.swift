@@ -27,6 +27,12 @@ struct AnalyticsFeature {
         }
 
         mutating func update(snapshot: FinanceSnapshot, date: Date, calendar: Calendar) {
+            if let report, self.calendar == calendar,
+               calendar.isDate(report.month, equalTo: selectedMonth ?? date, toGranularity: .month),
+               self.snapshot == snapshot {
+                referenceDate = date
+                return
+            }
             hasBeenOpened = true
             self.snapshot = snapshot
             self.referenceDate = date
