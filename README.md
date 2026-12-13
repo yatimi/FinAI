@@ -169,6 +169,8 @@ The remaining target is divided over calendar months including the current month
 
 ## Tests
 
+For fast feedback on financial logic, run `swift test` from the repository root on macOS 26 or later with Xcode 27. The local package builds the same domain sources and tests without launching a simulator.
+
 Use **Product → Test** in Xcode, or select an installed simulator from `xcrun simctl list devices available` and run:
 
 ```sh
@@ -189,7 +191,9 @@ Budget tests cover category and currency boundaries, month boundaries, exact amo
 
 Goal tests cover exact localized input, currency precision, deadline and year boundaries, completion, migration from schema version 4, reopening storage, cancellation, stale edits and save failures. The goals UI journey creates, edits and reopens a saved goal.
 
-Tests cover decimal arithmetic and validation, currency separation, transfers and refunds, date boundaries, demo integrity, persistence and repeated seeding, feature loading/error/cancellation flows, CSV parsing and locale validation, import confirmation, duplicate hints, migration and retry-safe persistence. Analytics tests cover category and merchant totals, month boundaries, refund-only periods, currencies missing from one month, percentage baselines and arithmetic overflow. Recurring-payment tests cover cadence, month ends, posting tolerance, daylight saving, stale patterns, ambiguous history and account/currency separation. Duplicate tests cover normalization, nearby dates, numeric references, semantic/account/currency boundaries, bounded match evidence and cancellation. UI journeys cover the demo, import preview/confirmation, explicit duplicate review, transaction search, analytics and regular payments. UI tests use an isolated in-memory store and a fixed reference date/calendar. GitHub Actions builds the app and runs the full `FinAITests` unit/integration target for pull requests and pushes to `develop` and `main` using the Xcode 27 runner image. UI tests are temporarily excluded from automatic checks while CI runtime is being addressed. To run the complete suite, select **iOS CI → Run workflow** in GitHub Actions and leave **Include the full UI regression suite** enabled. Local `xcodebuild test` continues to run both test targets.
+Tests cover decimal arithmetic and validation, currency separation, transfers and refunds, date boundaries, demo integrity, persistence and repeated seeding, feature loading/error/cancellation flows, CSV parsing and locale validation, import confirmation, duplicate hints, migration and retry-safe persistence. Analytics tests cover category and merchant totals, month boundaries, refund-only periods, currencies missing from one month, percentage baselines and arithmetic overflow. Recurring-payment tests cover cadence, month ends, posting tolerance, daylight saving, stale patterns, ambiguous history and account/currency separation. Duplicate tests cover normalization, nearby dates, numeric references, semantic/account/currency boundaries, bounded match evidence and cancellation. UI journeys cover the demo, import preview/confirmation, explicit duplicate review, transaction search, analytics and regular payments. UI tests use an isolated in-memory store and a fixed reference date/calendar.
+
+Pull requests and pushes to `develop` and `main` run `swift test` on macOS and compile the app and both iOS test bundles in parallel. Both checks must pass. Automatic checks do not boot a simulator. App-hosted tests, including feature and persistence tests, run only during simulator or device testing. To run the complete suite, select **iOS CI → Run workflow** in GitHub Actions and leave **Include the full UI regression suite** enabled. Local `xcodebuild test` continues to run both test targets.
 
 ## Privacy
 

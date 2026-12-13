@@ -41,6 +41,20 @@ struct GeneratedAssistantQueryTests {
         }
     }
 
+    @Test func generatedCategoryMustBeExplicitAndCannotSilentlyDropExclusions() throws {
+        let valid = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "", category: "groceries")
+        #expect(try valid.validated(question: "Сколько потратил на продукты?").category == .groceries)
+        for question in ["Spending on travel", "Spending on groceries and travel", "Spending on groceries without rent", "Spending on groceries, without, rent"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try valid.validated(question: question) }
+        }
+        #expect(throws: AssistantError.unsupportedQuestion) {
+            try GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "").validated(question: "Spending on groceries")
+        }
+        #expect(throws: AssistantError.unsupportedQuestion) {
+            try GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "", category: "housing").validated(question: "Spending on rent")
+        }
+    }
+
     @Test func emptyOrOversizedQuestionsAreRejectedBeforeModelUse() async {
         let interpreter = OnDeviceQuestionInterpreter()
         for question in [" ", String(repeating: "a", count: 1_001)] {
