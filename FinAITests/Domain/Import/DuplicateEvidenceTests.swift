@@ -35,6 +35,18 @@ struct DuplicateEvidenceTests {
         #expect(outside.first?.duplicateMatches.isEmpty == true)
     }
 
+    @Test func threeSharedTokensQualifyAndEqualReasonsSortByDate() throws {
+        let saved = try row(2, "REWE Berlin Mitte").transaction(accountID: accountID)
+        let similar = try review([row(3, "REWE Berlin Mitte West")], saved: [saved])
+        #expect(similar.first?.duplicateMatches.first?.reason == .similarDescription)
+
+        let yesterday = TestFixtures.date.addingTimeInterval(-86_400)
+        let tomorrow = TestFixtures.date.addingTimeInterval(86_400)
+        let rows = try [row(2, "REWE", date: tomorrow), row(3, "REWE", date: yesterday), row(4, "REWE")]
+        let reviewed = try review(rows, saved: [])
+        #expect(reviewed.last?.duplicateMatches.map(\.source) == [.importRow(3), .importRow(2)])
+    }
+
     @Test func savedMatchesPrecedeImportedRowsEvenWhenEvidenceIsCapped() throws {
         let saved = try row(2, "REWE").transaction(accountID: accountID)
         let candidates = try (2...6).map { try row($0, "REWE") }
@@ -60,9 +72,9 @@ struct DuplicateEvidenceTests {
         )
     }
 
-    private func row(_ number: Int, _ text: String, kind: Transaction.Kind = .expense) throws -> ImportCandidate {
+    private func row(_ number: Int, _ text: String, kind: Transaction.Kind = .expense, date: Date = TestFixtures.date) throws -> ImportCandidate {
         ImportCandidate(
-            id: UUID(), rowNumber: number, date: TestFixtures.date, description: text,
+            id: UUID(), rowNumber: number, date: date, description: text,
             money: try Money(amount: 10, currency: .eur), direction: .debit,
             merchant: "REWE", kind: kind, category: .groceries
         )
