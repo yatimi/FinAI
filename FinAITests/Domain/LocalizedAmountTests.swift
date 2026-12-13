@@ -25,5 +25,7 @@ struct LocalizedAmountTests {
         let locale = Locale(identifier: "ar_EG")
         #expect(try LocalizedAmount.parse("١٬٢٣٤٫٥٦", locale: locale) == Decimal(123456) / 100)
         #expect(throws: ImportError.invalidAmount) { try LocalizedAmount.parse("١٬٢٣٫٤", locale: locale) }
+        #expect(throws: ImportError.invalidAmount) { try LocalizedAmount.parse("1.234", locale: locale) }
+        #expect(throws: ImportError.invalidAmount) { try LocalizedAmount.parse("1,234", locale: locale) }
     }
 }
