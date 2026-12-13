@@ -10,6 +10,12 @@ import Testing
 @testable import FinAI
 
 struct SnapshotIntegrityTests {
+    @Test func duplicateAccountIdentityIsInvalidEvenWithNoTransactions() {
+        let account = Account(id: UUID(), name: "Test", kind: .bank, currency: .eur)
+        let snapshot = FinanceSnapshot(accounts: [account, account], transactions: [])
+        #expect(throws: ValidationError.invalidSnapshot) { try snapshot.validate() }
+    }
+
     @Test func originalsMustBelongToUniqueTransactions() throws {
         let account = Account(id: UUID(), name: "Test", kind: .bank, currency: .eur)
         let row = try TestFixtures.transaction(amount: 10, accountID: account.id)
