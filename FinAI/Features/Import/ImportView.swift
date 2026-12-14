@@ -62,7 +62,7 @@ struct ImportView: View {
                 if store.preview != nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(.importSelected) { store.send(.importTapped) }
-                            .disabled(store.selectedCandidates.isEmpty || store.phase != .idle)
+                            .disabled(store.selectionCount == 0 || store.phase != .idle)
                             .accessibilityIdentifier(AccessibilityID.confirmSelectedImport)
                     }
                 }

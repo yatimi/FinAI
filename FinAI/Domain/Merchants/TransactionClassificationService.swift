@@ -16,17 +16,18 @@ struct TransactionClassificationService: Sendable {
     var rules: [MerchantRule] = []
     var knowledge: MerchantKnowledge = .standard
 
-    func suggest(description: String, kind: Transaction.Kind) -> Suggestion {
-        let rule = rules.filter { $0.matches(description: description, kind: kind) }.sorted {
+    func suggest(description: String, kind: Transaction.Kind, fallback: String? = nil) -> Suggestion {
+        let rule = rules.lazy.filter { $0.matches(description: description, kind: kind) }.min {
             if $0.matchMode != $1.matchMode { return $0.matchMode == .exact }
             let left = MerchantKnowledge.tokens($0.pattern).count
             let right = MerchantKnowledge.tokens($1.pattern).count
             return left == right ? $0.id.uuidString < $1.id.uuidString : left > right
-        }.first
+        }
         if let rule {
             return Suggestion(merchant: rule.merchant.trimmingCharacters(in: .whitespacesAndNewlines), category: rule.category)
         }
-        let match = knowledge.match(description)
+        let display = fallback ?? description
+        let match = knowledge.match(display)
         let category: Category
         switch kind {
         case .income: category = .income
@@ -35,7 +36,7 @@ struct TransactionClassificationService: Sendable {
         case .adjustment, .unknown: category = .other
         }
         return Suggestion(
-            merchant: match?.name ?? description.trimmingCharacters(in: .whitespacesAndNewlines),
+            merchant: match?.name ?? display.trimmingCharacters(in: .whitespacesAndNewlines),
             category: category
         )
     }

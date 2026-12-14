@@ -18,10 +18,23 @@ struct ImportCandidate: Identifiable, Equatable, Sendable {
     var kind: Transaction.Kind
     var category: Category
     var duplicateMatches: [ImportDuplicateMatch] = []
+    var reviewedCategories: [Transaction.Kind: Category] = [:]
     var isPossibleDuplicate: Bool { !duplicateMatches.isEmpty }
 
     var allowedKinds: [Transaction.Kind] {
         direction == .debit ? [.expense, .transfer, .adjustment, .unknown] : [.income, .refund, .transfer, .adjustment, .unknown]
+    }
+
+    mutating func changeKind(to newKind: Transaction.Kind, rules: [MerchantRule]) {
+        guard newKind != kind, allowedKinds.contains(newKind) else { return }
+        reviewedCategories[kind] = category
+        kind = newKind
+        if let reviewed = reviewedCategories[newKind] {
+            category = reviewed
+        } else {
+            let classifier = TransactionClassificationService(rules: rules)
+            category = classifier.suggest(description: description, kind: newKind, fallback: merchant).category
+        }
     }
 
     func transaction(accountID: UUID) throws -> Transaction {

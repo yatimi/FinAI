@@ -41,6 +41,11 @@ struct ImportFeature {
             let demoIDs = Set(snapshot.transactions.filter { $0.source == .demo }.map(\.accountID))
             return snapshot.accounts.filter { !demoIDs.contains($0.id) }
         }
+        var selectionCount: Int {
+            guard let preview else { return 0 }
+            return preview.candidates.count - excludedIDs.count
+        }
+
         var selectedCandidates: [ImportCandidate] {
             preview?.candidates.filter { !excludedIDs.contains($0.id) } ?? []
         }
@@ -192,19 +197,14 @@ struct ImportFeature {
                 state.error = nil
                 return .none
             case let .toggleRow(id):
-                guard state.phase == .idle else { return .none }
+                guard state.phase == .idle, state.preview?.candidates.contains(where: { $0.id == id }) == true else { return .none }
                 if !state.excludedIDs.insert(id).inserted { state.excludedIDs.remove(id) }
                 return .none
             case let .kindChanged(id, kind):
                 guard state.phase == .idle,
                       let index = state.preview?.candidates.firstIndex(where: { $0.id == id }),
-                      state.preview?.candidates[index].kind != kind,
-                      state.preview?.candidates[index].allowedKinds.contains(kind) == true else { return .none }
-                state.preview?.candidates[index].kind = kind
-                if let candidate = state.preview?.candidates[index] {
-                    state.preview?.candidates[index].category = TransactionClassificationService()
-                        .suggest(description: candidate.merchant, kind: kind).category
-                }
+                      let rules = state.preview?.rules else { return .none }
+                state.preview?.candidates[index].changeKind(to: kind, rules: rules)
                 return .none
             case let .merchantChanged(id, merchant):
                 guard state.phase == .idle, let index = state.preview?.candidates.firstIndex(where: { $0.id == id }) else { return .none }
@@ -220,8 +220,8 @@ struct ImportFeature {
                 state.merchantRules = MerchantRulesFeature.State(candidate: candidate)
                 return .none
             case .importTapped:
-                guard state.phase == .idle, !state.selectedCandidates.isEmpty else { return .none }
-                let count = state.selectedCandidates.count
+                guard state.phase == .idle, state.selectionCount > 0 else { return .none }
+                let count = state.selectionCount
                 let skipped = state.sourceRowCount - count
                 let replacingDemo = state.replacingDemo
                 state.alert = AlertState {
