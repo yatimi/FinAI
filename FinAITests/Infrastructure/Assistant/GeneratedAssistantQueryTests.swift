@@ -10,6 +10,25 @@ import Testing
 @testable import FinAI
 
 struct GeneratedAssistantQueryTests {
+    @Test func modelCannotChooseAnotherPeriod() throws {
+        let current = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "")
+        let previous = GeneratedAssistantQuery(operation: .spending, period: .lastMonth, merchant: "")
+        for question in ["Spending last month", "Витрати минулого місяця", "Расходы за прошлый месяц"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try current.validated(question: question) }
+            #expect(try previous.validated(question: question).period == .lastMonth)
+        }
+        for question in ["Spending", "Spending this month"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try previous.validated(question: question) }
+        }
+        for question in ["Spending in March", "Spending last week", "Spending last three months",
+                         "Витрати за 2025 рік", "Spending this month and last month"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try current.validated(question: question) }
+            #expect(throws: AssistantError.unsupportedQuestion) { try previous.validated(question: question) }
+        }
+        let comparison = GeneratedAssistantQuery(operation: .comparison, period: .thisMonth, merchant: "")
+        #expect(try comparison.validated(question: "Compare this month with last month").period == .thisMonth)
+    }
+
     @Test func structuredOutputIsValidatedBeforeUse() throws {
         let valid = GeneratedAssistantQuery(operation: .merchant, period: .lastMonth, merchant: " REWE ")
         #expect(try valid.validated(question: "Spending at REWE last month") == AssistantQuery(kind: .merchant, period: .lastMonth, merchant: "REWE"))
