@@ -25,6 +25,6 @@ struct SpendingDrilldown: Equatable, Sendable {
             case let .merchant(merchant): return row.merchant == merchant
             case nil: return true
             }
-        }.sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date > $1.date }
+        }.sorted(by: Transaction.newestFirst)
     }
 }
