@@ -43,7 +43,7 @@ struct PrivacyShieldTests {
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         #expect(window.isHidden == false)
         #expect(window.windowLevel > .alert)
-        #expect(window.frame == scene.coordinateSpace.bounds)
+        #expect(window.frame == scene.effectiveGeometry.coordinateSpace.bounds)
         #expect(window.isOpaque)
         #expect(window.isUserInteractionEnabled == false)
         #expect(window.isKeyWindow == false)
