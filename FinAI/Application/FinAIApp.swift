@@ -12,7 +12,13 @@ import SwiftUI
 struct FinAIApp: App {
     @State private var store: StoreOf<AppFeature>
 
+    private let reportingCalendar: Calendar
+
     init() {
+        let calendar = ProcessInfo.processInfo.arguments.contains("--uitesting")
+            ? ReportingCalendar.calendar(in: .gmt)
+            : ReportingCalendar.load(defaults: .standard, deviceZone: .current)
+        reportingCalendar = calendar
         let database = FinanceDatabase(inMemory: ProcessInfo.processInfo.arguments.contains("--uitesting"))
         var initialState = AppFeature.State()
         var settingsClient = SettingsClient.liveValue
@@ -48,6 +54,7 @@ struct FinAIApp: App {
         _store = State(initialValue: Store(initialState: initialState) {
             AppFeature()
         } withDependencies: {
+            $0.calendar = calendar
             $0.settingsClient = preferencesClient
             $0.financeClient = .live(database: database)
             $0.importClient = .live(database: database)
@@ -60,15 +67,16 @@ struct FinAIApp: App {
                 // Keep synthetic UI journeys independent of month boundaries and device time zones.
                 $0.assistantClient.availability = { _ in .notEnabled }
                 $0.date.now = Date(timeIntervalSince1970: 1_790_380_800)
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = .gmt
-                $0.calendar = calendar
             }
             #endif
         })
     }
 
     var body: some Scene {
-        WindowGroup { ContentView(store: store) }
+        WindowGroup {
+            ContentView(store: store)
+                .environment(\.calendar, reportingCalendar)
+                .environment(\.timeZone, reportingCalendar.timeZone)
+        }
     }
 }

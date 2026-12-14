@@ -20,14 +20,18 @@ struct FinanceSnapshot: Equatable, Sendable {
 
     func validate() throws {
         let accountIDs = Set(accounts.map(\.id))
-        guard accountIDs.count == accounts.count,
-              Set(transactions.map(\.id)).count == transactions.count,
-              transactions.allSatisfy({ accountIDs.contains($0.accountID) }),
-              originals.allSatisfy({ id, original in
-                  transactions.contains { $0.id == id && original.id == id && $0.source == original.source && $0.rawDescription == original.rawDescription }
-                  && accountIDs.contains(original.accountID)
-              }) else {
-            throw ValidationError.invalidSnapshot
+        guard accountIDs.count == accounts.count else { throw ValidationError.invalidSnapshot }
+        var seen = Set<UUID>()
+        for transaction in transactions {
+            guard seen.insert(transaction.id).inserted, accountIDs.contains(transaction.accountID) else {
+                throw ValidationError.invalidSnapshot
+            }
+            if let original = originals[transaction.id] {
+                guard original.id == transaction.id, original.source == transaction.source,
+                      original.rawDescription == transaction.rawDescription,
+                      accountIDs.contains(original.accountID) else { throw ValidationError.invalidSnapshot }
+            }
         }
+        guard originals.keys.allSatisfy(seen.contains) else { throw ValidationError.invalidSnapshot }
     }
 }

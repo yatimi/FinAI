@@ -12,7 +12,6 @@ struct RepaymentDraft: Equatable, Sendable {
     var date: Date
 
     func repayment(id: UUID, currency: Currency, locale: Locale) throws -> DebtRepayment {
-        let separator: CSVMapping.DecimalSeparator = locale.decimalSeparator == "," ? .comma : .dot
-        return try DebtRepayment(id: id, amount: Money(amount: ImportValueParser().amount(amount, separator: separator), currency: currency), date: date)
+        return try DebtRepayment(id: id, amount: Money(amount: LocalizedAmount.parse(amount, locale: locale), currency: currency), date: date)
     }
 }

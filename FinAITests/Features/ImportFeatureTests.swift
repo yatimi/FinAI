@@ -65,6 +65,10 @@ struct ImportFeatureTests {
         await store.send(.importTapped) { $0.alert = confirmationAlert(count: 2, skipped: 1) }
         await store.send(.alert(.presented(.confirmImport))) {
             $0.alert = nil
+            $0.phase = .saving
+        }
+        await store.receive(.saveResponse(.failure(.missingMerchant))) {
+            $0.phase = .idle
             $0.error = .missingMerchant
         }
         await store.send(.merchantChanged(first.id, "Café")) {
