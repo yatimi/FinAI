@@ -59,7 +59,7 @@ final class PrivacyShieldWindowController: NSObject {
 
     @objc private func cover() {
         guard let scene else { return }
-        window?.frame = scene.coordinateSpace.bounds
+        window?.frame = scene.effectiveGeometry.coordinateSpace.bounds
         // No animation: the system may take its snapshot immediately after this notification.
         window?.isHidden = false
         window?.layoutIfNeeded()
