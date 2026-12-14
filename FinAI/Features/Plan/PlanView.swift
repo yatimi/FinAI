@@ -63,8 +63,10 @@ struct PlanView: View {
                     .buttonStyle(.plain)
                 }
             } header: { Text(.monthlyBudgets) } footer: {
-                if !store.budgets.isEmpty { Text(.planBudgetSummaryExplanation) }
+                if transactions == nil { Text(.planProgressUnavailable) }
+                else if !store.budgets.isEmpty { Text(.planBudgetSummaryExplanation) }
             }
+            .disabled(transactions == nil)
             Section {
                 Button(action: openGoals) {
                     Label(.savingsGoals, systemImage: AppSymbol.goals.rawValue)
@@ -93,6 +95,7 @@ struct PlanView: View {
         .toolbar {
             Menu {
                 Button(.addBudget, systemImage: AppSymbol.analytics.rawValue, action: addBudget)
+                    .disabled(transactions == nil)
                 Button(.addGoal, systemImage: AppSymbol.goals.rawValue, action: addGoal)
                 Button(.addDebt, systemImage: AppSymbol.debts.rawValue, action: addDebt)
             } label: { Label(.addToPlan, systemImage: AppSymbol.add.rawValue) }
