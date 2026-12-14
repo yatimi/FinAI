@@ -12,7 +12,7 @@ import SwiftData
 struct FinanceSnapshotStore {
     func load(in context: ModelContext) throws -> FinanceSnapshot {
         let accounts = try context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.name)]))
-        let records = try context.fetch(FetchDescriptor<TransactionRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)]))
+        let records = try context.fetch(FetchDescriptor<TransactionRecord>())
         var originals: [UUID: Transaction] = [:]
         for record in records {
             if let data = record.originalData { originals[record.id] = try JSONDecoder().decode(Transaction.self, from: data) }

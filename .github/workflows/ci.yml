@@ -161,6 +161,12 @@ jobs:
             -collect-test-diagnostics never \
             2>&1 | tee "$RUNNER_TEMP/FinAI-Test.log"
           echo "Test execution and finalization: $(( $(date +%s) - test_started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          bundles=(FinAITests)
+          if [[ "$RUN_UI_TESTS" == true ]]; then
+            bundles+=(FinAIUITests)
+          fi
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/FinAI-Tests.xcresult" \
+            | python3 Scripts/verify-test-bundles.py "${bundles[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo complete > "$RUNNER_TEMP/FinAI-Phase.txt"
           echo "Build and test total: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload test results
