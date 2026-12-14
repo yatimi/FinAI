@@ -13,7 +13,7 @@ struct MonthForecastService: Sendable {
         guard date.timeIntervalSinceReferenceDate.isFinite,
               let month = calendar.dateInterval(of: .month, for: date),
               let basisStart = calendar.date(byAdding: .month, value: -1, to: month.start),
-              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)),
+              let tomorrow = calendar.dateInterval(of: .day, for: date)?.end,
               let remainingDays = calendar.dateComponents([.day], from: tomorrow, to: month.end).day,
               let basisDays = calendar.dateComponents([.day], from: basisStart, to: month.start).day,
               remainingDays >= 0, basisDays > 0 else { throw ValidationError.invalidSnapshot }
