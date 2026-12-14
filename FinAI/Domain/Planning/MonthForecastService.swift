@@ -12,7 +12,8 @@ struct MonthForecastService: Sendable {
     func forecast(_ transactions: [Transaction], on date: Date, calendar: Calendar) throws -> MonthForecast {
         guard date.timeIntervalSinceReferenceDate.isFinite,
               let month = calendar.dateInterval(of: .month, for: date),
-              let basisStart = calendar.date(byAdding: .month, value: -1, to: month.start),
+              let previous = calendar.date(byAdding: .month, value: -1, to: month.start),
+              let basisStart = calendar.dateInterval(of: .month, for: previous)?.start,
               let tomorrow = calendar.dateInterval(of: .day, for: date)?.end,
               let remainingDays = calendar.dateComponents([.day], from: tomorrow, to: month.end).day,
               let basisDays = calendar.dateComponents([.day], from: basisStart, to: month.start).day,
