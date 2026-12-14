@@ -40,7 +40,7 @@ struct SpendingChartView: View {
             )
             .foregroundStyle(FinanceStyle.ColorRole.accent)
             .accessibilityLabel(Text(day.date, format: .dateTime.day().month().year()))
-            .accessibilityValue(Text(day.netSpending.amount, format: .currency(code: currency.code).locale(locale)))
+            .accessibilityValue(Text(day.netSpending.amount, format: day.netSpending.displayStyle(locale: locale)))
         }
         .chartXAxis { AxisMarks(values: .stride(by: .day, count: 10)) { AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
         .chartYAxis { AxisMarks(position: .leading) }
