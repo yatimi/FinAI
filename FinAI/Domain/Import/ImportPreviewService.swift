@@ -39,14 +39,14 @@ struct ImportPreviewService: Sendable {
     func preview(
         statement: StatementDocument, account: Account, existing: [Transaction], timeZone: TimeZone
     ) throws -> ImportPreview {
-        let parser = ImportValueParser()
+        let parseDate = ImportValueParser().dateParser(format: .dotted, timeZone: timeZone)
         var candidates: [ImportCandidate] = []
         for entry in statement.entries {
             try Task.checkCancellation()
             let value = entry.signedAmount
             candidates.append(candidate(
                 rowNumber: entry.number,
-                date: try parser.date(entry.bookingDate, format: .dotted, timeZone: timeZone),
+                date: try parseDate(entry.bookingDate),
                 description: entry.description,
                 money: try Money(amount: value < 0 ? -value : value, currency: statement.currency),
                 direction: value < 0 ? .debit : .credit, kind: entry.kind,
