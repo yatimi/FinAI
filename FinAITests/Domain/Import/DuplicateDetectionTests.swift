@@ -13,6 +13,13 @@ struct DuplicateDetectionTests {
     private let calendar = TestFixtures.calendar
     private let accountID = UUID()
 
+    @Test func repeatedRowsPreserveBestEvidenceEvenWhenUnsorted() throws {
+        let rows = try (2...100).reversed().map { try candidate(row: $0) }
+        let reviewed = try review(rows)
+        #expect(reviewed.count == rows.count)
+        #expect(reviewed.last?.duplicateMatches.map(\.source) == [.importRow(3), .importRow(4), .importRow(5)])
+    }
+
     @Test func exactMatchKeepsOriginalDataAndNamesEarlierRow() throws {
         let first = try candidate(row: 2)
         let second = try candidate(row: 3)
