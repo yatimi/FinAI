@@ -16,16 +16,14 @@ struct BudgetDraft: Equatable, Sendable {
 
     init(budget: CategoryBudget, locale: Locale) {
         category = budget.category
-        limit = NSDecimalNumber(decimal: budget.limit.amount).stringValue
-            .replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+        limit = LocalizedAmount.text(budget.limit.amount, locale: locale)
         currencyCode = budget.limit.currency.code
     }
 
     func budget(id: UUID, locale: Locale) throws -> CategoryBudget {
         let currency = try Currency(code: currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
-        let separator: CSVMapping.DecimalSeparator = locale.decimalSeparator == "," ? .comma : .dot
         let value = try CategoryBudget(id: id, category: category,
-            limit: Money(amount: ImportValueParser().amount(limit, separator: separator), currency: currency))
+            limit: Money(amount: LocalizedAmount.parse(limit, locale: locale), currency: currency))
         try value.validate()
         return value
     }
