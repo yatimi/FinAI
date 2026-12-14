@@ -165,10 +165,12 @@ struct AppFeature {
                 state.merchantRules = MerchantRulesFeature.State()
                 return .none
             case .addBudgetTapped:
-                state.budgets = BudgetsFeature.State(editorRequest: .add, transactions: state.overview?.snapshot.transactions ?? [])
+                guard let overview = state.overview else { return .none }
+                state.budgets = BudgetsFeature.State(editorRequest: .add, transactions: overview.snapshot.transactions)
                 return .none
             case let .budgetTapped(id):
-                state.budgets = BudgetsFeature.State(editorRequest: .edit(id), transactions: state.overview?.snapshot.transactions ?? [])
+                guard let overview = state.overview else { return .none }
+                state.budgets = BudgetsFeature.State(editorRequest: .edit(id), transactions: overview.snapshot.transactions)
                 return .none
             case .addGoalTapped:
                 state.goals = GoalsFeature.State(editorRequest: .add)
@@ -177,7 +179,8 @@ struct AppFeature {
                 state.goals = GoalsFeature.State(editorRequest: .edit(id))
                 return .none
             case .budgetsTapped:
-                state.budgets = BudgetsFeature.State(transactions: state.overview?.snapshot.transactions ?? [])
+                guard let overview = state.overview else { return .none }
+                state.budgets = BudgetsFeature.State(transactions: overview.snapshot.transactions)
                 return .none
             case .addDebtTapped:
                 state.debts = DebtsFeature.State(addAfterLoading: true)

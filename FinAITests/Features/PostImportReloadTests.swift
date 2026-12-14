@@ -12,6 +12,13 @@ import Testing
 
 @MainActor
 struct PostImportReloadTests {
+    @Test func loadedEmptySnapshotAllowsBudgets() async throws {
+        var state = AppFeature.State()
+        state.overview = try FinanceOverview.make(snapshot: .empty, date: TestFixtures.date, calendar: TestFixtures.calendar)
+        let store = TestStore(initialState: state) { AppFeature() }
+        await store.send(.budgetsTapped) { $0.budgets = BudgetsFeature.State(transactions: []) }
+    }
+
     @Test func failedReloadCannotExposeReplacedRowsAndRetryRecovers() async throws {
         let row = try TestFixtures.transaction(amount: 50, accountID: ImportFixtures.account.id)
         let old = FinanceSnapshot(accounts: [ImportFixtures.account], transactions: [row])
@@ -41,6 +48,9 @@ struct PostImportReloadTests {
             $0.isLoading = false
             $0.failure = .loading
         }
+        await store.send(.budgetsTapped)
+        await store.send(.addBudgetTapped)
+        await store.send(.budgetTapped(UUID()))
         await store.send(.assistantTapped)
         await store.send(.importTapped)
         await store.send(.transactions(.editTapped(row.id)))
@@ -56,6 +66,9 @@ struct PostImportReloadTests {
             $0.isLoading = false
             $0.overview = updated
             $0.transactions.update(snapshot: snapshot, date: date, calendar: calendar)
+        }
+        await store.send(.budgetsTapped) {
+            $0.budgets = BudgetsFeature.State(transactions: snapshot.transactions)
         }
     }
 }
