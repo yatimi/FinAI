@@ -12,6 +12,20 @@ import Testing
 struct MonthForecastTests {
     private let calendar = TestFixtures.calendar
 
+    @Test func firstDayCurrencyAndNextDayRecurrenceRemainInScope() throws {
+        let account = UUID()
+        var rows = try ["2026-06-02", "2026-07-02", "2026-08-02"].map { try row(25, $0, account: account) }
+        rows.append(try row(7, "2026-09-01", currency: .usd))
+        let report = try forecast(rows, on: "2026-09-01")
+        #expect(report.currencies.map(\.recorded.currency) == [.eur, .usd])
+        let dollars = try #require(report.currencies.first { $0.recorded.currency == .usd })
+        #expect(dollars.recorded.expenses.amount == 7)
+        #expect(dollars.projection == nil)
+        let euros = try #require(report.currencies.first { $0.recorded.currency == .eur }?.projection)
+        #expect(euros.remainingRecurringExpenses.amount == 25)
+        #expect(euros.expenses.amount == 25)
+    }
+
     @Test func combinesRecordedAmountsWithHistoricalDailyExpensesAndIncome() throws {
         let rows = [try row(310, "2026-08-10"), try row(3000, "2026-08-01", kind: .income),
                     try row(100, "2026-09-02"), try row(20, "2026-09-03", kind: .refund),
