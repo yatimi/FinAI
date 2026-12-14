@@ -13,17 +13,20 @@ struct TransactionsFeature {
     @ObservableState
     struct State: Equatable {
         var snapshot = FinanceSnapshot.empty
-        var query = TransactionQuery()
+        var query = TransactionQuery() {
+            didSet { if query != oldValue { updateResults() } }
+        }
         var isFilterPresented = false
         var referenceDate = Date.distantPast
         var calendar = Calendar(identifier: .gregorian)
 
-        var results: [Transaction] {
-            TransactionSearchService().search(snapshot.transactions, query: query, now: referenceDate, calendar: calendar)
-        }
+        private(set) var results: [Transaction] = []
+        private(set) var currencies: [Currency] = []
 
-        var currencies: [Currency] {
-            Set(snapshot.transactions.map(\.money.currency)).sorted { $0.code < $1.code }
+        private mutating func updateResults() {
+            results = query.isActive
+                ? TransactionSearchService().search(snapshot.transactions, query: query, now: referenceDate, calendar: calendar)
+                : snapshot.transactions
         }
 
         var hasInvalidDateRange: Bool {
@@ -34,6 +37,8 @@ struct TransactionsFeature {
             self.snapshot = snapshot
             referenceDate = date
             self.calendar = calendar
+            currencies = Set(snapshot.transactions.map(\.money.currency)).sorted { $0.code < $1.code }
+            updateResults()
         }
     }
 

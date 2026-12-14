@@ -194,7 +194,14 @@ struct AppFeature {
                 return .none
             case .importFlow(.presented(.delegate(.didImport))):
                 state.importFlow = nil
-                state.transactions.query = TransactionQuery()
+                // A committed import can replace every demo record. The previous snapshot is no longer safe.
+                state.overview = nil
+                state.transactions = TransactionsFeature.State()
+                state.analytics = AnalyticsFeature.State()
+                state.plan.transactions = nil
+                state.plan.budgetPlans = [:]
+                state.plan.forecast = nil
+                state.isRecurringPaymentsPresented = false
                 state.selectedTab = .transactions
                 state.isLoading = true
                 state.failure = nil

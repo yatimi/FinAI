@@ -13,14 +13,25 @@ struct DuplicateDetectionService: Sendable {
         _ candidates: [ImportCandidate], accountID: UUID,
         existing: [Transaction], calendar: Calendar
     ) throws -> [ImportCandidate] {
-        var index: [Key: [Entry]] = [:]
+        // Identical entries always produce the same reason. Only the first three can ever be shown.
+        var index: [Key: [Identity: [Entry]]] = [:]
+        func insert(_ entry: Entry, for key: Key) {
+            let identity = Identity(date: entry.date, description: entry.description, kind: entry.kind)
+            var entries = index[key]?[identity] ?? []
+            entries.append(entry)
+            if entries.count > 3 {
+                entries.sort { precedes($0.source, $1.source) }
+                entries.removeLast()
+            }
+            index[key, default: [:]][identity] = entries
+        }
         for transaction in existing where transaction.accountID == accountID {
             try Task.checkCancellation()
             let key = Key(money: transaction.money, direction: transaction.direction, day: calendar.startOfDay(for: transaction.date))
-            index[key, default: []].append(Entry(
+            insert(Entry(
                 source: .savedTransaction(transaction.id), date: transaction.date,
                 description: transaction.rawDescription, kind: transaction.kind
-            ))
+            ), for: key)
         }
         var reviewed: [ImportCandidate] = []
         for var candidate in candidates {
@@ -31,7 +42,8 @@ struct DuplicateDetectionService: Sendable {
             for offset in -3...3 {
                 guard let nearby = calendar.date(byAdding: .day, value: offset, to: day) else { continue }
                 let key = Key(money: candidate.money, direction: candidate.direction, day: nearby)
-                for other in index[key] ?? [] {
+                guard let bucket = index[key] else { continue }
+                for other in bucket.values.joined() {
                     try Task.checkCancellation()
                     guard let reason = reason(entry, other, sameDay: offset == 0) else { continue }
                     matches.append(ImportDuplicateMatch(source: other.source, reason: reason, date: other.date, description: other.description))
@@ -42,7 +54,7 @@ struct DuplicateDetectionService: Sendable {
             candidate.duplicateMatches = matches
             reviewed.append(candidate)
             let key = Key(money: candidate.money, direction: candidate.direction, day: day)
-            index[key, default: []].append(entry)
+            insert(entry, for: key)
         }
         return reviewed
     }
@@ -64,12 +76,22 @@ struct DuplicateDetectionService: Sendable {
     private func precedes(_ lhs: ImportDuplicateMatch, _ rhs: ImportDuplicateMatch) -> Bool {
         if lhs.reason != rhs.reason { return lhs.reason.rawValue < rhs.reason.rawValue }
         if lhs.date != rhs.date { return lhs.date < rhs.date }
-        switch (lhs.source, rhs.source) {
+        return precedes(lhs.source, rhs.source)
+    }
+
+    private func precedes(_ lhs: ImportDuplicateMatch.Source, _ rhs: ImportDuplicateMatch.Source) -> Bool {
+        switch (lhs, rhs) {
         case let (.savedTransaction(left), .savedTransaction(right)): return left.uuidString < right.uuidString
         case let (.importRow(left), .importRow(right)): return left < right
         case (.savedTransaction, .importRow): return true
         case (.importRow, .savedTransaction): return false
         }
+    }
+
+    private struct Identity: Hashable {
+        let date: Date
+        let description: String
+        let kind: Transaction.Kind
     }
 
     private struct Key: Hashable {
