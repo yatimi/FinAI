@@ -46,7 +46,7 @@ struct SpendingAnalyticsService: Sendable {
         while date < month.end {
             let totals = try totals(grouped[date] ?? [], currency: currency)
             days.append(DailySpending(date: date, netSpending: totals.netSpending))
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else {
+            guard let next = calendar.dateInterval(of: .day, for: date)?.end, next > date else {
                 throw ValidationError.invalidSnapshot
             }
             date = next
