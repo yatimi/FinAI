@@ -12,6 +12,41 @@ import Testing
 
 @MainActor
 struct ImportFeatureTests {
+    @Test func kindChangesRespectOriginalRulesAndManualOverrides() throws {
+        let rule = MerchantRule(id: UUID(), pattern: "REWE MARKT", matchMode: .exact, kind: .expense,
+                                merchant: "REWE", category: .travel)
+        let service = ImportPreviewService(classification: TransactionClassificationService(rules: [rule]))
+        let row = try service.candidate(rowNumber: 2, date: TestFixtures.date, description: rule.pattern,
+                                        money: Money(amount: 10, currency: .eur), direction: .debit, kind: .unknown)
+        let preview = try service.review(candidates: [row], account: ImportFixtures.account, existing: [], timeZone: .gmt)
+        var item = try #require(preview.candidates.first)
+        item.merchant = "My shop"
+        item.changeKind(to: .expense, rules: preview.rules)
+        #expect(item.category == .travel)
+        item.changeKind(to: .transfer, rules: preview.rules)
+        #expect(item.category == .transfers)
+        item.changeKind(to: .expense, rules: preview.rules)
+        #expect(item.category == .travel)
+        item.category = .family
+        item.changeKind(to: .transfer, rules: preview.rules)
+        item.changeKind(to: .expense, rules: preview.rules)
+        #expect(item.category == .family)
+        #expect(item.merchant == "My shop")
+
+        var unrelated = try service.candidate(rowNumber: 3, date: TestFixtures.date, description: "OTHER",
+                                              money: Money(amount: 8, currency: .eur), direction: .debit, kind: .unknown)
+        unrelated.merchant = rule.pattern
+        unrelated.changeKind(to: .expense, rules: preview.rules)
+        #expect(unrelated.category == .groceries)
+    }
+
+    @Test func unknownRowsCannotCorruptSelectionCount() async throws {
+        let initial = try preparedState()
+        let store = TestStore(initialState: initial) { ImportFeature() }
+        await store.send(.toggleRow(UUID()))
+        #expect(store.state.selectionCount == initial.selectedCandidates.count)
+    }
+
     @Test func correctionsAreConfirmedAndSavedWithoutChangingOriginalDescription() async throws {
         let state = try preparedState()
         let first = try #require(state.preview?.candidates.first)
@@ -46,10 +81,12 @@ struct ImportFeatureTests {
         let store = TestStore(initialState: state) { ImportFeature() }
         await store.send(.kindChanged(first.id, .income))
         await store.send(.kindChanged(first.id, .transfer)) {
+            $0.preview?.candidates[0].reviewedCategories[.expense] = .groceries
             $0.preview?.candidates[0].kind = .transfer
             $0.preview?.candidates[0].category = .transfers
         }
         await store.send(.kindChanged(first.id, .expense)) {
+            $0.preview?.candidates[0].reviewedCategories[.transfer] = .transfers
             $0.preview?.candidates[0].kind = .expense
             $0.preview?.candidates[0].category = .groceries
         }
