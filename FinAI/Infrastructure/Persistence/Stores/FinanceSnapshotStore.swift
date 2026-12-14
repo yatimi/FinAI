@@ -19,9 +19,7 @@ struct FinanceSnapshotStore {
         }
         let result = try FinanceSnapshot(
             accounts: accounts.map { try $0.domainValue() },
-            transactions: records.map { try $0.domainValue() }.sorted {
-                $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date > $1.date
-            }, originals: originals
+            transactions: records.map { try $0.domainValue() }.sorted(by: Transaction.newestFirst), originals: originals
         )
         try result.validate()
         return result
