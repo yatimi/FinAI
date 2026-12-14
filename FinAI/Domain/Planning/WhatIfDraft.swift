@@ -14,8 +14,7 @@ struct WhatIfDraft: Equatable, Sendable {
 
     func scenario(locale: Locale) throws -> WhatIfScenario {
         let currency = try Currency(code: currencyCode)
-        let separator: CSVMapping.DecimalSeparator = locale.decimalSeparator == "," ? .comma : .dot
-        let amount = try ImportValueParser().amount(amount, separator: separator)
+        let amount = try LocalizedAmount.parse(amount, locale: locale)
         return try WhatIfScenario(change: change, money: Money(amount: amount, currency: currency))
     }
 }
