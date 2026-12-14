@@ -102,7 +102,7 @@ struct AppFeature {
             case .analyticsOpened:
                 state.analytics.hasBeenOpened = true
                 if let overview = state.overview {
-                    state.analytics.update(snapshot: overview.snapshot, date: now, calendar: calendar)
+                    state.analytics.update(overview: overview, date: now, calendar: calendar)
                 } else {
                     state.analytics.hasFailure = state.failure != nil
                 }
@@ -145,7 +145,7 @@ struct AppFeature {
                 state.isLoading = false
                 state.overview = overview
                 if state.analytics.hasBeenOpened {
-                    state.analytics.update(snapshot: overview.snapshot, date: now, calendar: calendar)
+                    state.analytics.update(overview: overview, date: now, calendar: calendar)
                 }
                 state.transactions.update(snapshot: overview.snapshot, date: now, calendar: calendar)
                 state.failure = nil
@@ -217,7 +217,7 @@ struct AppFeature {
                  let .assistant(.presented(.delegate(.didUpdate(overview)))):
                 state.overview = overview
                 if state.analytics.hasBeenOpened {
-                    state.analytics.update(snapshot: overview.snapshot, date: now, calendar: calendar)
+                    state.analytics.update(overview: overview, date: now, calendar: calendar)
                 }
                 state.transactions.update(snapshot: overview.snapshot, date: now, calendar: calendar)
                 state.isLoading = false

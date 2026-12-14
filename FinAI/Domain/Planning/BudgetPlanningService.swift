@@ -8,6 +8,20 @@
 import Foundation
 
 struct BudgetPlanningService: Sendable {
+    func progress(
+        for budgets: [CategoryBudget], transactions: [Transaction], on date: Date, calendar: Calendar
+    ) throws -> [UUID: BudgetProgress] {
+        guard !budgets.isEmpty else { return [:] }
+        let byCategory = Dictionary(grouping: transactions, by: \.category)
+        var result: [UUID: BudgetProgress] = [:]
+        for budget in budgets {
+            result[budget.id] = try progress(
+                for: budget, transactions: byCategory[budget.category] ?? [], on: date, calendar: calendar
+            )
+        }
+        return result
+    }
+
     func progress(for budget: CategoryBudget, transactions: [Transaction], on date: Date, calendar: Calendar) throws -> BudgetProgress {
         try budget.validate()
         guard date.timeIntervalSinceReferenceDate.isFinite,

@@ -116,12 +116,9 @@ struct PlanFeature {
             }
             var budgets: [UUID: BudgetProgress] = [:]
             if let transactions = state.transactions {
-                let byCategory = Dictionary(grouping: transactions, by: \.category)
-                for budget in state.budgets {
-                    budgets[budget.id] = try BudgetPlanningService().progress(
-                        for: budget, transactions: byCategory[budget.category] ?? [], on: date, calendar: calendar
-                    )
-                }
+                budgets = try BudgetPlanningService().progress(
+                    for: state.budgets, transactions: transactions, on: date, calendar: calendar
+                )
             }
             state.goalPlans = goals
             state.budgetPlans = budgets
