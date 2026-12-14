@@ -18,6 +18,7 @@ struct CSVImportService: Sendable {
         var candidates: [ImportCandidate] = []
         var issues: [ImportPreview.Issue] = []
         let parser = ImportValueParser()
+        let parseDate = parser.dateParser(format: mapping.dateFormat, timeZone: timeZone)
         let service = ImportPreviewService(classification: classification)
         for row in document.rows {
             try Task.checkCancellation()
@@ -26,7 +27,7 @@ struct CSVImportService: Sendable {
                 let description = row.fields[mapping.descriptionColumn]
                 guard !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ImportError.missingDescription }
                 let value = try parser.amount(row.fields[mapping.amountColumn], separator: mapping.decimalSeparator)
-                let date = try parser.date(row.fields[mapping.dateColumn], format: mapping.dateFormat, timeZone: timeZone)
+                let date = try parseDate(row.fields[mapping.dateColumn])
                 let code = mapping.currencyColumn >= 0 ? row.fields[mapping.currencyColumn].trimmingCharacters(in: .whitespacesAndNewlines).uppercased() : mapping.currencyCode
                 guard let currency = try? Currency(code: code) else { throw ImportError.invalidCurrency }
                 let direction: Transaction.Direction
