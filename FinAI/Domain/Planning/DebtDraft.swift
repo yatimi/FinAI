@@ -20,9 +20,8 @@ struct DebtDraft: Equatable, Sendable {
 
     func debt(id: UUID, locale: Locale) throws -> PersonalDebt {
         let currency = try Currency(code: currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
-        let separator: CSVMapping.DecimalSeparator = locale.decimalSeparator == "," ? .comma : .dot
         return try PersonalDebt(id: id, person: person.trimmingCharacters(in: .whitespacesAndNewlines),
-                                direction: direction, principal: Money(amount: ImportValueParser().amount(amount, separator: separator), currency: currency),
+                                direction: direction, principal: Money(amount: LocalizedAmount.parse(amount, locale: locale), currency: currency),
                                 date: date, dueDate: hasDueDate ? dueDate : nil)
     }
 }
