@@ -60,9 +60,9 @@ struct BudgetsFeature {
             case let .transactionsUpdated(transactions):
                 state.transactions = transactions
                 do {
-                    state.plans = try Dictionary(uniqueKeysWithValues: state.budgets.map {
-                        ($0.id, try BudgetPlanningService().progress(for: $0, transactions: transactions, on: now, calendar: calendar))
-                    })
+                    state.plans = state.budgets.isEmpty ? [:] : try BudgetPlanningService().progress(
+                        for: state.budgets, transactions: transactions, on: now, calendar: calendar
+                    )
                 } catch { state.failure = .loading }
                 return .none
             case .task:
@@ -82,9 +82,9 @@ struct BudgetsFeature {
             case let .loaded(.success(budgets)), let .saved(.success(budgets)):
                 state.phase = .idle
                 do {
-                    state.plans = try Dictionary(uniqueKeysWithValues: budgets.map {
-                        ($0.id, try BudgetPlanningService().progress(for: $0, transactions: state.transactions, on: now, calendar: calendar))
-                    })
+                    state.plans = budgets.isEmpty ? [:] : try BudgetPlanningService().progress(
+                        for: budgets, transactions: state.transactions, on: now, calendar: calendar
+                    )
                     state.budgets = budgets
                     state.failure = nil
                     if case .saved = action { clearEditor(&state) }

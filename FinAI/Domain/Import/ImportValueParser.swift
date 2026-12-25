@@ -32,16 +32,23 @@ struct ImportValueParser: Sendable {
     }
 
     func date(_ text: String, format: CSVMapping.DateFormat, timeZone: TimeZone) throws -> Date {
-        let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        try dateParser(format: format, timeZone: timeZone)(text)
+    }
+
+    /// Each parsing job owns its formatter. No mutable formatter is shared across imports.
+    func dateParser(format: CSVMapping.DateFormat, timeZone: TimeZone) -> (String) throws -> Date {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = format.rawValue
         formatter.isLenient = false
-        guard let date = formatter.date(from: input), formatter.string(from: date) == input else {
-            throw ImportError.invalidDate
+        return { text in
+            let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let date = formatter.date(from: input), formatter.string(from: date) == input else {
+                throw ImportError.invalidDate
+            }
+            return date
         }
-        return date
     }
 }

@@ -30,6 +30,10 @@ struct Transaction: Identifiable, Equatable, Codable, Sendable {
     let incomeKind: IncomeKind?
     let source: Source
 
+    static func newestFirst(_ lhs: Self, _ rhs: Self) -> Bool {
+        lhs.date == rhs.date ? lhs.id.uuidString < rhs.id.uuidString : lhs.date > rhs.date
+    }
+
     init(
         id: UUID, accountID: UUID, date: Date, merchant: String,
         rawDescription: String, money: Money, direction: Direction,

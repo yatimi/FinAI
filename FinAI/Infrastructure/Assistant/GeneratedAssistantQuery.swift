@@ -27,11 +27,8 @@ struct GeneratedAssistantQuery: Sendable {
 
     func validated(question: String) throws -> AssistantQuery {
         guard period != .unsupported, operation != .unsupported else { throw AssistantError.unsupportedQuestion }
-        let tokens = question.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted)
-        guard matchesPeriod(tokens.filter { !$0.isEmpty }),
-              !tokens.contains(where: { ["without", "excluding", "except", "без", "кроме", "окрім"].contains($0) }) else {
-            throw AssistantError.unsupportedQuestion
-        }
+        let tokens = Self.words(question)
+        let scope = try removingPeriods(from: tokens)
         let name = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         let kind: AssistantQuery.Kind
         switch operation {
@@ -44,7 +41,7 @@ struct GeneratedAssistantQuery: Sendable {
             throw AssistantError.unsupportedQuestion
         }
         if kind == .merchant {
-            guard question.range(of: name, options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")) != nil else {
+            guard question.range(of: name, options: [.caseInsensitive, .diacriticInsensitive]) != nil else {
                 throw AssistantError.unsupportedQuestion
             }
         }
@@ -64,44 +61,92 @@ struct GeneratedAssistantQuery: Sendable {
         }
         if kind != .merchant, resolvedCategory == nil,
            !AssistantCategoryVocabulary.mentioned(in: question).isEmpty { throw AssistantError.unsupportedQuestion }
+        guard matchesScope(scope, merchant: name, category: resolvedCategory) else {
+            throw AssistantError.unsupportedQuestion
+        }
         return AssistantQuery(kind: kind, period: period == .thisMonth ? .thisMonth : .lastMonth,
                               merchant: name.isEmpty ? nil : name, category: resolvedCategory)
     }
-    private func matchesPeriod(_ tokens: [String]) -> Bool {
+
+    private static func words(_ text: String) -> [String] {
+        text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+    }
+
+    /// Reject unaccounted-for words rather than running a broader financial query.
+    private func matchesScope(_ tokens: [String], merchant: String, category: Category?) -> Bool {
+        let locale = Locale(identifier: "en_US_POSIX")
+        func folded(_ word: String) -> String {
+            word.folding(options: .diacriticInsensitive, locale: locale)
+        }
+        var remaining = tokens
+        func consume(_ phrase: String) -> Bool {
+            let words = Self.words(phrase).map(folded)
+            guard !words.isEmpty, let start = remaining.indices.first(where: { remaining[$0...].prefix(words.count).map(folded) == words }) else {
+                return false
+            }
+            remaining.removeSubrange(start..<(start + words.count))
+            return true
+        }
+        if operation == .merchant {
+            let merchantWords = Self.words(merchant)
+            if let at = tokens.firstIndex(of: "at") {
+                guard tokens.dropFirst(at + 1).map(folded) == merchantWords.map(folded) else { return false }
+            }
+            guard !tokens.contains("on"), consume(merchant),
+                  AssistantCategoryVocabulary.mentioned(in: remaining.joined(separator: " ")).isEmpty else {
+                return false
+            }
+        } else {
+            guard !tokens.contains("at") else { return false }
+            if let category {
+                guard AssistantCategoryVocabulary.aliases(for: category).contains(where: consume) else { return false }
+            } else if tokens.contains("on") {
+                return false
+            }
+        }
+        let comparison: Set<String> = ["compare", "comparison", "compared", "versus", "vs", "порівняй",
+                                       "порівняння", "порівняти", "сравни", "сравнение", "сравнить"]
+        let spending: Set<String> = ["spend", "spent", "spending", "expenses", "витрати", "витратив",
+                                    "витратила", "витрачено", "расходы", "потратил", "потратила", "потрачено"]
+        let asksComparison = !comparison.isDisjoint(with: remaining)
+        guard asksComparison == (operation == .comparison),
+              asksComparison || !spending.isDisjoint(with: remaining) else { return false }
+        let grammar: Set<String> = [
+            "how", "much", "did", "do", "i", "my", "have", "what", "was", "is", "the", "total", "show", "me",
+            "please", "for", "in", "on", "at", "with", "to", "скільки", "я", "на", "за", "у", "в", "з",
+            "мої", "покажи", "сколько", "мои", "с"
+        ]
+        return remaining.allSatisfy { grammar.contains($0) || spending.contains($0) || comparison.contains($0) }
+    }
+
+    private func removingPeriods(from tokens: [String]) throws -> [String] {
         let current = ["this", "current", "цей", "цьому", "цього", "поточний", "поточному", "поточного",
                        "этот", "этом", "этого", "текущий", "текущем", "текущего"]
         let previous = ["last", "previous", "минулий", "минулому", "минулого", "попередній", "попередньому",
                         "попереднього", "прошлый", "прошлом", "прошлого", "предыдущий", "предыдущем", "предыдущего"]
         let months = ["month", "місяць", "місяці", "місяця", "месяц", "месяце", "месяца"]
-        let otherPeriods = Set(["today", "yesterday", "tomorrow", "daily", "weekly", "yearly", "week", "weeks",
-                                "months", "year", "years", "day", "days", "quarter", "quarters", "since", "between",
-                                "сьогодні", "вчора", "сегодня", "вчера", "місяців", "месяцев", "днів", "дней",
-                                "день", "рік", "року", "год", "году", "года", "тиждень", "неделю", "неделе"])
         var requested: [Period] = []
-        for (index, token) in tokens.enumerated() {
-            if otherPeriods.contains(token) || token.contains(where: \.isNumber) { return false }
-            if months.contains(token) {
-                guard index > 0 else { return false }
-                let qualifier = tokens[index - 1]
-                if previous.contains(qualifier) { requested.append(.lastMonth) }
-                else if current.contains(qualifier) { requested.append(.thisMonth) }
-                else { return false }
-            } else if current.contains(token) || previous.contains(token) {
-                guard tokens.indices.contains(index + 1), months.contains(tokens[index + 1]) else { return false }
+        var scope: [String] = []
+        var words = tokens[...]
+        while let token = words.popFirst() {
+            if current.contains(token) || previous.contains(token) {
+                if words.first == "calendar" { words.removeFirst() }
+                guard let month = words.popFirst(), months.contains(month) else {
+                    throw AssistantError.unsupportedQuestion
+                }
+                requested.append(previous.contains(token) ? .lastMonth : .thisMonth)
+            } else {
+                scope.append(token)
             }
         }
-        for language in ["en", "uk", "ru"] {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.locale = Locale(identifier: language)
-            let names = calendar.monthSymbols + calendar.standaloneMonthSymbols + calendar.shortMonthSymbols
-            if names.contains(where: { tokens.contains($0.lowercased().trimmingCharacters(in: .punctuationCharacters)) }) {
-                return false
-            }
+        if requested.count == 2, operation == .comparison, period == .thisMonth,
+           requested.contains(.thisMonth), requested.contains(.lastMonth) {
+            return scope
         }
-        if requested.count == 2 {
-            return operation == .comparison && period == .thisMonth
-                && requested.contains(.thisMonth) && requested.contains(.lastMonth)
+        guard requested.count <= 1, period == (requested.first ?? .thisMonth) else {
+            throw AssistantError.unsupportedQuestion
         }
-        return requested.count <= 1 && period == (requested.first ?? .thisMonth)
+        return scope
     }
 }
