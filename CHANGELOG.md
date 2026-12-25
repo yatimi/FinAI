@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-25
 
 Local spending assistance, planning and a first supported PDF statement format.
 
@@ -17,7 +17,7 @@ Local spending assistance, planning and a first supported PDF statement format.
 
 ### Scope and limitations
 
-This is a source release for iOS 26 or later, built with Xcode 27 or later. No App Store or TestFlight distribution is included. Physical-device lock/unlock protection, app-switcher preview inspection and live Foundation Models validation remain release verification items.
+This is a source release for iOS 26 or later, built with Xcode 27 or later. No App Store or TestFlight distribution is included. Physical iPhone testing is outstanding for store and SQLite sidecar protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver.
 
 The assistant supports a limited set of read-only spending queries, without persistent conversation history, remote processing or arbitrary date ranges. Suggested questions remain available when the on-device model is unavailable. Financial records are not supplied to the model.
 
@@ -25,7 +25,7 @@ Forecasts depend on imported history and stated assumptions; they are not balanc
 
 PDF support is limited to the documented text-based Sparkasse layout. Other bank formats, scanned documents, receipts, manual transaction creation and connected banking remain future work. The privacy window does not authenticate access or prevent screenshots of an active app; system backups may include financial data.
 
-Automatic CI runs the complete unit/integration target. The full UI regression suite remains available through a manual workflow run while CI runtime is addressed.
+Automatic pull request checks run domain tests and compile the app and both iOS test bundles. The full simulator suite runs on manual request.
 
 ## 0.2.0 — 2026-10-05
 

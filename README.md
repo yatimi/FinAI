@@ -2,9 +2,9 @@
 
 A local-first personal finance app for iOS for importing transactions, understanding spending and planning savings.
 
-Version **0.2.0** is the latest source release. Build and run it with Xcode; no App Store or TestFlight distribution is included. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
+Version **0.3.0** is the latest source release. Build and run it with Xcode; no App Store or TestFlight distribution is included. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
 
-The capabilities below describe the development branch for the upcoming **0.3.0** source release. Use the `v0.2.0` tag for the latest published version.
+**Device testing.** Version 0.3.0 was tested on the iOS Simulator. Store protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver remain unverified on a physical iPhone. Use the demo data to explore the app.
 
 ## Available today
 
