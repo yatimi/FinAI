@@ -18,7 +18,7 @@ struct ImportPreviewSection: View {
             Toggle(.compactReview, isOn: $compactReview)
                 .accessibilityIdentifier(AccessibilityID.compactImportReview)
             if store.statement != nil { Text(.statementReviewExplanation).font(.footnote) }
-            Text(.selectedTransactions(store.selectedCandidates.count))
+            Text(.selectedTransactions(store.selectionCount))
             Text(.invalidRowsToSkip(preview.issues.count))
             Text(.duplicateReviewExplanation)
                 .font(.footnote)

@@ -26,7 +26,15 @@ struct AnalyticsFeature {
             drilldown?.transactions(in: snapshot, calendar: calendar) ?? []
         }
 
+        mutating func update(overview: FinanceOverview, date: Date, calendar: Calendar) {
+            update(snapshot: overview.snapshot, date: date, calendar: calendar, spending: overview.spending)
+        }
+
         mutating func update(snapshot: FinanceSnapshot, date: Date, calendar: Calendar) {
+            update(snapshot: snapshot, date: date, calendar: calendar, spending: nil)
+        }
+
+        private mutating func update(snapshot: FinanceSnapshot, date: Date, calendar: Calendar, spending: SpendingAnalytics?) {
             if let report, self.calendar == calendar,
                calendar.isDate(report.month, equalTo: selectedMonth ?? date, toGranularity: .month),
                self.snapshot == snapshot {
@@ -37,7 +45,12 @@ struct AnalyticsFeature {
             self.snapshot = snapshot
             self.referenceDate = date
             self.calendar = calendar
-            recalculate()
+            if let spending, calendar.isDate(spending.month, equalTo: selectedMonth ?? date, toGranularity: .month) {
+                report = spending
+                hasFailure = false
+            } else {
+                recalculate()
+            }
         }
 
         mutating func recalculate() {

@@ -13,8 +13,8 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct PrivacyShieldTests {
-    @Test func appearanceUpdatesExistingAndReattachedPrivacyWindows() throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    @Test func appearanceUpdatesExistingAndReattachedPrivacyWindows() async throws {
+        let scene = try await connectedScene()
         let controller = PrivacyShieldWindowController()
         controller.appearance = .dark
         controller.attach(to: scene)
@@ -30,8 +30,8 @@ struct PrivacyShieldTests {
         #expect(controller.window?.isKeyWindow == false)
     }
 
-    @Test func coversPresentedWindowsWithoutTakingKeyStatusUntilSceneBecomesActive() throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    @Test func coversPresentedWindowsWithoutTakingKeyStatusUntilSceneBecomesActive() async throws {
+        let scene = try await connectedScene()
         let keyWindow = scene.windows.first { $0.isKeyWindow }
         let controller = PrivacyShieldWindowController()
         controller.attach(to: scene)
@@ -43,7 +43,7 @@ struct PrivacyShieldTests {
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         #expect(window.isHidden == false)
         #expect(window.windowLevel > .alert)
-        #expect(window.frame == scene.coordinateSpace.bounds)
+        #expect(window.frame == scene.effectiveGeometry.coordinateSpace.bounds)
         #expect(window.isOpaque)
         #expect(window.isUserInteractionEnabled == false)
         #expect(window.isKeyWindow == false)
@@ -55,8 +55,8 @@ struct PrivacyShieldTests {
         #expect(window.isHidden)
     }
 
-    @Test func unrelatedNotificationsAndDetachedScenesCannotRevealOrRetainAWindow() throws {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    @Test func unrelatedNotificationsAndDetachedScenesCannotRevealOrRetainAWindow() async throws {
+        let scene = try await connectedScene()
         let controller = PrivacyShieldWindowController()
         controller.attach(to: scene)
         defer { controller.detach() }
@@ -71,5 +71,17 @@ struct PrivacyShieldTests {
         #expect(window.isHidden)
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         #expect(controller.window == nil)
+    }
+
+    private func connectedScene() async throws -> UIWindowScene {
+        // The test host can start the suite before UIKit connects its first scene.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while ContinuousClock.now < deadline {
+            if let scene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene {
+                return scene
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     }
 }

@@ -10,6 +10,27 @@ import Testing
 @testable import FinAI
 
 struct GeneratedAssistantQueryTests {
+    @Test func modelCannotBroadenTheQuestion() throws {
+        let cafe = GeneratedAssistantQuery(operation: .merchant, period: .thisMonth, merchant: "Cafe")
+        #expect(try cafe.validated(question: "Spending at Café").merchant == "Cafe")
+        let family = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "", category: "family")
+        #expect(throws: AssistantError.unsupportedQuestion) { try family.validated(question: "Spending at Family") }
+        let groceries = GeneratedAssistantQuery(operation: .merchant, period: .thisMonth, merchant: "groceries")
+        #expect(throws: AssistantError.unsupportedQuestion) { try groceries.validated(question: "Spending on groceries") }
+        let total = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "")
+        for text in ["How much did I spend in spring?", "How much did I spend at REWE this month?",
+                     "Витрати навесні", "Витрати у REWE", "Compare this month with last month"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try total.validated(question: text) }
+        }
+        let merchant = GeneratedAssistantQuery(operation: .merchant, period: .thisMonth, merchant: "REWE")
+        for text in ["Spending on groceries at REWE", "Spending at REWE City", "Spending at REWE Total", "Spending at REWE2"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try merchant.validated(question: text) }
+        }
+        #expect(try merchant.validated(question: "How much did I spend at REWE this month?").merchant == "REWE")
+        let prior = GeneratedAssistantQuery(operation: .spending, period: .lastMonth, merchant: "")
+        #expect(try prior.validated(question: "Spending last calendar month").period == .lastMonth)
+    }
+
     @Test func modelCannotChooseAnotherPeriod() throws {
         let current = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "")
         let previous = GeneratedAssistantQuery(operation: .spending, period: .lastMonth, merchant: "")

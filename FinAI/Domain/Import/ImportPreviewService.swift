@@ -16,8 +16,7 @@ struct ImportPreviewService: Sendable {
     ) -> ImportCandidate {
         // Saved rules use the preserved original description; bank operation labels must not
         // prevent the built-in merchant catalog from recognizing the payee below that label.
-        let hasOriginalRule = classification.rules.contains { $0.matches(description: description, kind: kind) }
-        let suggestion = classification.suggest(description: hasOriginalRule ? description : payeeDescription ?? description, kind: kind)
+        let suggestion = classification.suggest(description: description, kind: kind, fallback: payeeDescription)
         return ImportCandidate(
             id: UUID(), rowNumber: rowNumber, date: date, description: description, money: money,
             direction: direction, merchant: suggestion.merchant, kind: kind, category: suggestion.category
@@ -32,21 +31,21 @@ struct ImportPreviewService: Sendable {
         calendar.timeZone = timeZone
         return try ImportPreview(
             candidates: DuplicateDetectionService().review(candidates, accountID: account.id, existing: existing, calendar: calendar),
-            issues: issues
+            issues: issues, rules: classification.rules
         )
     }
 
     func preview(
         statement: StatementDocument, account: Account, existing: [Transaction], timeZone: TimeZone
     ) throws -> ImportPreview {
-        let parser = ImportValueParser()
+        let parseDate = ImportValueParser().dateParser(format: .dotted, timeZone: timeZone)
         var candidates: [ImportCandidate] = []
         for entry in statement.entries {
             try Task.checkCancellation()
             let value = entry.signedAmount
             candidates.append(candidate(
                 rowNumber: entry.number,
-                date: try parser.date(entry.bookingDate, format: .dotted, timeZone: timeZone),
+                date: try parseDate(entry.bookingDate),
                 description: entry.description,
                 money: try Money(amount: value < 0 ? -value : value, currency: statement.currency),
                 direction: value < 0 ? .debit : .credit, kind: entry.kind,

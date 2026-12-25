@@ -15,6 +15,7 @@ struct SparkasseStatementParser: Sendable {
         guard pages.reduce(0, { $0 + $1.utf8.count }) <= CSVParser.maximumBytes else { throw ImportError.pdfTooLarge }
         let currency = Currency.eur
         let values = ImportValueParser()
+        let parseDate = values.dateParser(format: .dotted, timeZone: .gmt)
         let amountPattern = #"^[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+),[0-9]{2}$"#
         var entries: [StatementDocument.Entry] = []
         var opening: Money?
@@ -95,7 +96,7 @@ struct SparkasseStatementParser: Sendable {
                     }
                     let balance = try Money(amount: values.amount(String(line[range]), separator: .comma), currency: currency)
                     guard let dateRange = line.range(of: #"[0-9]{2}\.[0-9]{2}\.[0-9]{4}"#, options: .regularExpression) else { throw ImportError.malformedStatement }
-                    let balanceDate = try values.date(String(line[dateRange]), format: .dotted, timeZone: .gmt)
+                    let balanceDate = try parseDate(String(line[dateRange]))
                     if opening == nil && entries.isEmpty {
                         opening = balance
                         openingDate = balanceDate
@@ -114,7 +115,7 @@ struct SparkasseStatementParser: Sendable {
                     try finishEntry()
                     guard opening != nil else { throw ImportError.malformedStatement }
                     let date = String(line[range])
-                    _ = try values.date(date, format: .dotted, timeZone: .gmt)
+                    _ = try parseDate(date)
                     var operation = line[range.upperBound...].trimmingCharacters(in: .whitespaces)
                     if let amountRange = operation.range(of: #"\s[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+),[0-9]{2}$"#, options: .regularExpression) {
                         pendingAmount = try values.amount(String(operation[amountRange]), separator: .comma)
@@ -139,7 +140,7 @@ struct SparkasseStatementParser: Sendable {
         guard foundTable, pendingDate == nil, let opening, let closing, let openingDate, let closingDate,
               openingDate <= closingDate else { throw ImportError.malformedStatement }
         for entry in entries {
-            let date = try values.date(entry.bookingDate, format: .dotted, timeZone: .gmt)
+            let date = try parseDate(entry.bookingDate)
             guard date > openingDate, date <= closingDate else { throw ImportError.malformedStatement }
         }
         guard try opening.adding(running) == closing else { throw ImportError.statementBalanceMismatch }

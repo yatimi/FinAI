@@ -13,6 +13,16 @@ struct DuplicateDetectionTests {
     private let calendar = TestFixtures.calendar
     private let accountID = UUID()
 
+    @Test func referenceOrderAndRepeatedNumbersRemainDistinct() throws {
+        let saved = try candidate(description: "REWE REF 1 2 2").transaction(accountID: accountID)
+        for text in ["REWE REF 2 1 2", "REWE REF 1 2", "REWE REF 1 2 3"] {
+            let item = try candidate(description: text)
+            #expect(try review([item], existing: [saved]).first?.isPossibleDuplicate == false)
+        }
+        let match = try candidate(description: "  REWE REF 1 2 2 ")
+        #expect(try review([match], existing: [saved]).first?.duplicateMatches.first?.reason == .exact)
+    }
+
     @Test func repeatedRowsPreserveBestEvidenceEvenWhenUnsorted() throws {
         let rows = try (2...100).reversed().map { try candidate(row: $0) }
         let reviewed = try review(rows)

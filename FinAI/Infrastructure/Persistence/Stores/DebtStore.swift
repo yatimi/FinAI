@@ -13,12 +13,14 @@ struct DebtStore {
         try Task.checkCancellation()
         let records = try context.fetch(FetchDescriptor<DebtRecord>())
         let repayments = try context.fetch(FetchDescriptor<DebtRepaymentRecord>())
-        guard repayments.allSatisfy({ repayment in records.contains { $0.id == repayment.debtID } }) else {
+        let debtIDs = Set(records.map(\.id))
+        guard repayments.allSatisfy({ debtIDs.contains($0.debtID) }) else {
             throw PersonalDebt.DebtError.invalid
         }
+        let byDebt = Dictionary(grouping: repayments, by: \.debtID)
         var debts: [PersonalDebt] = []
         for record in records {
-            let matching = repayments.filter { $0.debtID == record.id }
+            let matching = byDebt[record.id] ?? []
             var values = try matching.map { try $0.domainValue() }
             values.sort { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
             let debt = try record.domainValue(repayments: values)
@@ -43,9 +45,10 @@ struct DebtStore {
         } else {
             guard debt.repayments.isEmpty else { throw PersonalDebt.DebtError.invalid }
         }
-        let repaymentRecords = try context.fetch(FetchDescriptor<DebtRepaymentRecord>())
         if let repayment = debt.repayments.last, expected != nil {
-            guard !repaymentRecords.contains(where: { $0.id == repayment.id }) else { throw PersonalDebt.DebtError.changed }
+            guard !existing.contains(where: { debt in
+                debt.repayments.contains { $0.id == repayment.id }
+            }) else { throw PersonalDebt.DebtError.changed }
         }
         do {
             if expected == nil { context.insert(DebtRecord(debt)) }

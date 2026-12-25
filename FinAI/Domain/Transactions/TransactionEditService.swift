@@ -21,6 +21,9 @@ struct TransactionEditService: Sendable {
         }
         var result = snapshot
         result.transactions[index] = replacement
+        if expected.date != replacement.date {
+            result.transactions.sort(by: Transaction.newestFirst)
+        }
         if replacement != expected && result.originals[expected.id] == nil {
             result.originals[expected.id] = expected
         }
