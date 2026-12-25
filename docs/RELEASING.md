@@ -26,7 +26,16 @@ These are provisional capability targets, not delivery dates. Split or adjust sc
 
 The initial text-based Sparkasse PDF format is implemented. Additional banks, scanned documents and receipt extraction remain separate future scopes. Connected banking requires a separate investigation before release scope is committed.
 
-Before publishing 0.3.0, verify store protection through physical-device lock/unlock, inspect app-switcher previews with a presented editor, and exercise free-text interpretation on a device with Foundation Models ready. Simulator results alone do not establish these behaviors. Keep the release PR in draft until these checks are recorded and the full simulator regression suite passes. Replace the changelog's Unreleased marker and update the README's latest-release statement as part of final release preparation.
+## Physical device validation
+
+The 0.3.0 source release defers physical iPhone verification. The release notes record this exception. Before distributing an app build, use synthetic data on an iPhone with a passcode and verify the following.
+
+- Run `StoreFileProtectionTests` and confirm the physical-device test runs. Check that the store and SQLite sidecars use Complete Data Protection. Verify protected files are inaccessible while locked and that data remains intact after unlocking.
+- Open a transaction editor, change a field and enter the app switcher. Confirm the preview hides the editor and financial data. Return to the app and confirm the unsaved edit remains.
+- With Foundation Models available, ask a free-text question about spending at a saved merchant last month. Compare the answer and transaction list with the same filters. Check that an unsupported period such as spring is rejected.
+- Use VoiceOver to navigate a transaction, its amount and currency, a spending chart and a budget summary.
+
+Record the device model, iOS version, tested revision and results without personal data or device identifiers.
 
 ## Release checklist
 
