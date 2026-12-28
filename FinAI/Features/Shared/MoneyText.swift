@@ -11,7 +11,7 @@ struct MoneyText: View {
     let money: Money
     @Environment(\.locale) private var locale
     var body: some View {
-        Text(money.amount, format: .currency(code: money.currency.code).locale(locale))
+        Text(money.amount, format: money.displayStyle(locale: locale))
             .monospacedDigit()
     }
 }

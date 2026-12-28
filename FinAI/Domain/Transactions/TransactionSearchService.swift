@@ -41,7 +41,7 @@ struct TransactionSearchService: Sendable {
             let start = calendar.startOfDay(for: query.startDate)
             let lastDay = calendar.startOfDay(for: query.endDate)
             guard start <= lastDay,
-                  let end = calendar.date(byAdding: .day, value: 1, to: lastDay) else { return nil }
+                  let end = calendar.dateInterval(of: .day, for: lastDay)?.end else { return nil }
             return DateInterval(start: start, end: end)
         }
     }

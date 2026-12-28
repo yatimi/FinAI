@@ -19,6 +19,10 @@ struct ImportFeature {
         let newAccountID: UUID
         var isFilePickerPresented = false
         var document: CSVDocument?
+        var statement: StatementDocument?
+
+        var sourceName: String? { statement?.name ?? document?.name }
+        var sourceRowCount: Int { statement?.entries.count ?? document?.rows.count ?? 0 }
         var mapping = CSVMapping()
         var selectedAccountID: UUID?
         var newAccountName = ""
@@ -37,6 +41,11 @@ struct ImportFeature {
             let demoIDs = Set(snapshot.transactions.filter { $0.source == .demo }.map(\.accountID))
             return snapshot.accounts.filter { !demoIDs.contains($0.id) }
         }
+        var selectionCount: Int {
+            guard let preview else { return 0 }
+            return preview.candidates.count - excludedIDs.count
+        }
+
         var selectedCandidates: [ImportCandidate] {
             preview?.candidates.filter { !excludedIDs.contains($0.id) } ?? []
         }
@@ -47,7 +56,7 @@ struct ImportFeature {
             }
             let name = newAccountName.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty, name.count <= 100 else { throw ImportError.invalidAccount }
-            guard let currency = try? Currency(code: mapping.currencyCode) else { throw ImportError.invalidCurrency }
+            guard let currency = try? Currency(code: statement?.currency.code ?? mapping.currencyCode) else { throw ImportError.invalidCurrency }
             return Account(id: newAccountID, name: name, kind: newAccountKind, currency: currency)
         }
     }
@@ -57,6 +66,7 @@ struct ImportFeature {
         case fileChosen(URL)
         case fileSelectionFailed
         case fileRead(Result<CSVDocument, ImportError>)
+        case statementRead(Result<StatementDocument, ImportError>)
         case previewTapped
         case previewResponse(Result<ImportPreview, ImportError>)
         case editMappingTapped
@@ -98,17 +108,26 @@ struct ImportFeature {
             case let .fileChosen(url):
                 guard state.phase == .idle else { return .none }
                 state.document = nil
+                state.statement = nil
                 state.preview = nil
                 state.error = nil
                 state.phase = .reading
                 let client = client
                 return .run { send in
                     do {
-                        let document = try await client.readFile(url)
-                        try Task.checkCancellation()
-                        await send(.fileRead(.success(document)))
+                        if url.pathExtension.lowercased() == "pdf" {
+                            let statement = try await client.readStatement(url)
+                            try Task.checkCancellation()
+                            await send(.statementRead(.success(statement)))
+                        } else {
+                            let document = try await client.readFile(url)
+                            try Task.checkCancellation()
+                            await send(.fileRead(.success(document)))
+                        }
                     } catch is CancellationError {} catch {
-                        await send(.fileRead(.failure(error as? ImportError ?? .unreadableFile)))
+                        let failure = error as? ImportError ?? .unreadableFile
+                        if url.pathExtension.lowercased() == "pdf" { await send(.statementRead(.failure(failure))) }
+                        else { await send(.fileRead(.failure(failure))) }
                     }
                 }.cancellable(id: CancelID.work, cancelInFlight: true)
             case .fileSelectionFailed:
@@ -122,26 +141,39 @@ struct ImportFeature {
                 mapping.currencyCode = state.mapping.currencyCode
                 state.mapping = mapping
                 return .none
-            case let .fileRead(.failure(error)), let .previewResponse(.failure(error)):
+            case let .statementRead(.success(statement)):
+                guard state.phase == .reading else { return .none }
+                state.phase = .idle
+                state.statement = statement
+                if state.selectedAccountID == nil { state.mapping.currencyCode = statement.currency.code }
+                return .none
+            case let .fileRead(.failure(error)), let .statementRead(.failure(error)), let .previewResponse(.failure(error)):
                 state.phase = .idle
                 state.error = error
                 return .none
             case .previewTapped:
-                guard state.phase == .idle, let document = state.document else { return .none }
+                guard state.phase == .idle, state.sourceName != nil else { return .none }
                 do {
                     let account = try state.account()
-                    try state.mapping.validate(columnCount: document.headers.count)
+                    let document = state.document
+                    let statement = state.statement
+                    if let document { try state.mapping.validate(columnCount: document.headers.count) }
                     state.phase = .previewing
                     state.error = nil
                     state.previewAccount = account
                     state.sessionID = uuid()
                     let mapping = state.mapping
-                    let existing = state.snapshot.transactions
+                    let existing = state.snapshot.originalTransactions
                     let timeZone = calendar.timeZone
                     let client = client
                     return .run { send in
                         do {
-                            let preview = try await client.preview(document, mapping, account, existing, timeZone)
+                            let preview: ImportPreview
+                            if let statement {
+                                preview = try await client.previewStatement(statement, account, existing, timeZone)
+                            } else if let document {
+                                preview = try await client.preview(document, mapping, account, existing, timeZone)
+                            } else { throw ImportError.emptyFile }
                             try Task.checkCancellation()
                             await send(.previewResponse(.success(preview)))
                         } catch is CancellationError {} catch {
@@ -165,19 +197,14 @@ struct ImportFeature {
                 state.error = nil
                 return .none
             case let .toggleRow(id):
-                guard state.phase == .idle else { return .none }
+                guard state.phase == .idle, state.preview?.candidates.contains(where: { $0.id == id }) == true else { return .none }
                 if !state.excludedIDs.insert(id).inserted { state.excludedIDs.remove(id) }
                 return .none
             case let .kindChanged(id, kind):
                 guard state.phase == .idle,
                       let index = state.preview?.candidates.firstIndex(where: { $0.id == id }),
-                      state.preview?.candidates[index].kind != kind,
-                      state.preview?.candidates[index].allowedKinds.contains(kind) == true else { return .none }
-                state.preview?.candidates[index].kind = kind
-                if let candidate = state.preview?.candidates[index] {
-                    state.preview?.candidates[index].category = TransactionClassificationService()
-                        .suggest(description: candidate.merchant, kind: kind).category
-                }
+                      let rules = state.preview?.rules else { return .none }
+                state.preview?.candidates[index].changeKind(to: kind, rules: rules)
                 return .none
             case let .merchantChanged(id, merchant):
                 guard state.phase == .idle, let index = state.preview?.candidates.firstIndex(where: { $0.id == id }) else { return .none }
@@ -193,9 +220,9 @@ struct ImportFeature {
                 state.merchantRules = MerchantRulesFeature.State(candidate: candidate)
                 return .none
             case .importTapped:
-                guard state.phase == .idle, !state.selectedCandidates.isEmpty else { return .none }
-                let count = state.selectedCandidates.count
-                let skipped = (state.document?.rows.count ?? 0) - count
+                guard state.phase == .idle, state.selectionCount > 0 else { return .none }
+                let count = state.selectionCount
+                let skipped = state.sourceRowCount - count
                 let replacingDemo = state.replacingDemo
                 state.alert = AlertState {
                     TextState(.importSelectedTransactions)
@@ -212,30 +239,26 @@ struct ImportFeature {
                 return .none
             case .alert(.presented(.confirmImport)):
                 guard state.phase == .idle, let account = state.previewAccount,
-                      let sessionID = state.sessionID, let document = state.document else { return .none }
-                do {
-                    let candidates = state.selectedCandidates
-                    let batch = try ImportBatch(
-                        id: sessionID, sourceName: document.name, importedAt: now, account: account,
-                        transactions: candidates.map { try $0.transaction(accountID: account.id) },
-                        rowNumbers: candidates.map(\.rowNumber), replacingDemo: state.replacingDemo
-                    )
-                    try batch.validate()
-                    state.phase = .saving
-                    state.error = nil
-                    let client = client
-                    return .run { send in
-                        do {
-                            try await client.save(batch)
-                            await send(.saveResponse(.success(VoidSuccess())))
-                        } catch is CancellationError {} catch {
-                            await send(.saveResponse(.failure(error as? ImportError ?? .storageChanged)))
-                        }
-                    }.cancellable(id: CancelID.work, cancelInFlight: true)
-                } catch {
-                    state.error = error as? ImportError ?? .emptySelection
-                    return .none
-                }
+                      let sessionID = state.sessionID, let sourceName = state.sourceName else { return .none }
+                let candidates = state.selectedCandidates
+                let replacingDemo = state.replacingDemo
+                let date = now
+                let client = client
+                state.phase = .saving
+                state.error = nil
+                return .run { send in
+                    do {
+                        let batch = try await Self.prepareBatch(
+                            candidates, account: account, id: sessionID, sourceName: sourceName,
+                            importedAt: date, replacingDemo: replacingDemo
+                        )
+                        try Task.checkCancellation()
+                        try await client.save(batch)
+                        await send(.saveResponse(.success(VoidSuccess())))
+                    } catch is CancellationError {} catch {
+                        await send(.saveResponse(.failure(error as? ImportError ?? .storageChanged)))
+                    }
+                }.cancellable(id: CancelID.work, cancelInFlight: true)
             case .saveResponse(.success):
                 state.phase = .idle
                 return .send(.delegate(.didImport))
@@ -252,5 +275,22 @@ struct ImportFeature {
         }
         .ifLet(\.$merchantRules, action: \.merchantRules) { MerchantRulesFeature() }
         .ifLet(\.$alert, action: \.alert)
+    }
+
+    @concurrent
+    private static func prepareBatch(
+        _ candidates: [ImportCandidate], account: Account, id: UUID, sourceName: String,
+        importedAt: Date, replacingDemo: Bool
+    ) async throws -> ImportBatch {
+        let transactions = try candidates.map {
+            try Task.checkCancellation()
+            return try $0.transaction(accountID: account.id)
+        }
+        let batch = ImportBatch(
+            id: id, sourceName: sourceName, importedAt: importedAt, account: account,
+            transactions: transactions, rowNumbers: candidates.map(\.rowNumber), replacingDemo: replacingDemo
+        )
+        try batch.validate()
+        return batch
     }
 }

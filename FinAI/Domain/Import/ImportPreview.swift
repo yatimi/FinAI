@@ -15,4 +15,5 @@ struct ImportPreview: Equatable, Sendable {
     }
     var candidates: [ImportCandidate]
     let issues: [Issue]
+    var rules: [MerchantRule] = []
 }

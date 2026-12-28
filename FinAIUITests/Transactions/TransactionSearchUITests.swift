@@ -24,8 +24,7 @@ final class TransactionSearchUITests: XCTestCase {
         if !search.isHittable { app.swipeDown() }
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
-        search.typeText("amazon")
-        app.keyboards.buttons["Search"].tap()
+        search.typeText("amazon\n")
         let list = app.collectionViews[AccessibilityID.transactionList]
         XCTAssertTrue(list.staticTexts["Amazon"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(list.staticTexts["REWE"].exists)
@@ -39,8 +38,7 @@ final class TransactionSearchUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Transaction details"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         search.tap()
-        search.typeText("notfound")
-        app.keyboards.buttons["Search"].tap()
+        search.typeText("notfound\n")
         XCTAssertTrue(app.staticTexts["No matching transactions"].waitForExistence(timeout: 5))
         app.buttons[AccessibilityID.resetTransactionFilters].tap()
         XCTAssertTrue(list.staticTexts["REWE"].firstMatch.waitForExistence(timeout: 5))
