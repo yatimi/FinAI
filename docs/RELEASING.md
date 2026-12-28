@@ -40,8 +40,8 @@ Record the device model, iOS version, tested revision and results without person
 ## Release checklist
 
 1. Finish the selected scope in `develop`; defer unfinished capabilities explicitly.
-2. Prepare version metadata and `CHANGELOG.md` on a focused working branch and merge its reviewed pull request into `develop` after CI passes.
-3. Run **iOS CI** manually on the candidate commit with **Include the full UI regression suite** enabled. Record the commit SHA, run link and both passing bundle counts in the release PR. Repeat after any candidate change. Confirm a generic iOS Release build. Check persistence/migration implications and ensure sensitive or personal data is absent.
+2. Prepare version metadata and `CHANGELOG.md` on a focused working branch and merge its reviewed pull request into `develop` after local checks pass.
+3. Run `swift test` and the complete local simulator suite on the candidate. Record the commit SHA, simulator destination, both bundle counts and any skips in the release PR. Repeat if the tested files change. A manual **iOS CI** run is optional. Confirm a generic iOS Release build. Check persistence/migration implications and ensure sensitive or personal data is absent.
 4. Open `develop` → `main`, check the final diff and wait for required CI. Use a merge commit for this release PR to preserve shared ancestry between the long-lived branches.
 5. Confirm the merged `main` build passes, then create an annotated `vX.Y.Z` tag at that exact commit and publish GitHub release notes describing only implemented capabilities and known limitations.
 6. Synchronize the release merge back into `develop` through a pull request so both branches share the released history. Close the release milestone.
