@@ -43,7 +43,9 @@ final class CSVImportUITests: XCTestCase {
         }
         XCTAssertEqual(merchant.value as? String, "REWE")
         merchant.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         merchant.typeText(" Market\n")
+        XCTAssertEqual(merchant.value as? String, "REWE Market")
         let reviewNavigationBar = app.navigationBars["Review import"]
         for _ in 0..<8 {
             if compact.isHittable, compact.frame.minY > reviewNavigationBar.frame.maxY { break }
@@ -70,8 +72,10 @@ final class CSVImportUITests: XCTestCase {
         app.buttons[AccessibilityID.confirmSelectedImport].tap()
         app.alerts.buttons["Confirm import"].tap()
         XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["REWE Market"].exists)
-        XCTAssertTrue(app.staticTexts["Test employer"].exists)
+        // The tab appears before the post-import snapshot finishes loading.
+        let list = app.collectionViews[AccessibilityID.transactionList]
+        XCTAssertTrue(list.staticTexts["REWE Market"].waitForExistence(timeout: 10))
+        XCTAssertTrue(list.staticTexts["Test employer"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Home"].tap()
         app.buttons["Accounts"].tap()
         XCTAssertTrue(app.staticTexts["Test bank"].waitForExistence(timeout: 5))

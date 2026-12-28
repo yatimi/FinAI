@@ -2,7 +2,7 @@ name: iOS CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -25,19 +25,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  domain-tests:
-    name: Domain tests
+  build-and-test:
+    name: Build and test
     runs-on: xcode-27
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test
-
-  ios:
-    name: iOS build
-    runs-on: xcode-27
-    # Includes package resolution, compilation, the full UI suite and result collection.
-    timeout-minutes: 60
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 30 }}
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
@@ -46,6 +37,8 @@ jobs:
         run: |
           xcodebuild -version | tee "$RUNNER_TEMP/FinAI-Runner.log"
           echo "XCODE_BUILD=$(awk '/^Build version / {print $3}' "$RUNNER_TEMP/FinAI-Runner.log")" >> "$GITHUB_ENV"
+      - name: Run domain tests
+        run: swift test
       - name: Choose a standard iPhone simulator
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -183,14 +176,3 @@ jobs:
             ${{ runner.temp }}/FinAI-RunnerSamples.jsonl
             ${{ runner.temp }}/FinAI-BootMode.txt
           if-no-files-found: ignore
-
-  build-and-test:
-    name: Build and test
-    needs: [domain-tests, ios]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require both checks
-        run: |
-          test "${{ needs.domain-tests.result }}" = success
-          test "${{ needs.ios.result }}" = success

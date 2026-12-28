@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — 2026-12-25
+## 0.3.0 — 2026-12-28
 
 Local spending assistance, planning and a first supported PDF statement format.
 
@@ -25,7 +25,7 @@ Forecasts depend on imported history and stated assumptions; they are not balanc
 
 PDF support is limited to the documented text-based Sparkasse layout. Other bank formats, scanned documents, receipts, manual transaction creation and connected banking remain future work. The privacy window does not authenticate access or prevent screenshots of an active app; system backups may include financial data.
 
-Automatic pull request checks run domain tests and compile the app and both iOS test bundles. The full simulator suite runs on manual request.
+Automatic checks on pull requests to `main` and pushes to `main` run domain tests and compile the app and both iOS test bundles. Full simulator regression runs locally before release, with an optional manual GitHub Actions run.
 
 ## 0.2.0 — 2026-10-05
 

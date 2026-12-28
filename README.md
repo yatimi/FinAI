@@ -193,7 +193,9 @@ Goal tests cover exact localized input, currency precision, deadline and year bo
 
 Tests cover decimal arithmetic and validation, currency separation, transfers and refunds, date boundaries, demo integrity, persistence and repeated seeding, feature loading/error/cancellation flows, CSV parsing and locale validation, import confirmation, duplicate hints, migration and retry-safe persistence. Analytics tests cover category and merchant totals, month boundaries, refund-only periods, currencies missing from one month, percentage baselines and arithmetic overflow. Recurring-payment tests cover cadence, month ends, posting tolerance, daylight saving, stale patterns, ambiguous history and account/currency separation. Duplicate tests cover normalization, nearby dates, numeric references, semantic/account/currency boundaries, bounded match evidence and cancellation. UI journeys cover the demo, import preview/confirmation, explicit duplicate review, transaction search, analytics and regular payments. UI tests use an isolated in-memory store and a fixed reference date/calendar.
 
-Pull requests targeting `develop` or `main` and pushes to `main` run `swift test` on macOS and compile the app and both iOS test bundles in parallel. Both checks must pass. Automatic checks do not boot a simulator. App-hosted tests, including feature and persistence tests, run only during simulator or device testing. To run the complete suite, select **iOS CI → Run workflow** in GitHub Actions and leave **Include the full UI regression suite** enabled. Local `xcodebuild test` continues to run both test targets.
+Run relevant tests locally before opening a pull request to `develop`. Automatic CI runs only for pull requests targeting `main` and pushes to `main`. One macOS runner runs `swift test` and compiles the app and both iOS test bundles without starting a simulator.
+
+Run the full simulator suite locally with `xcodebuild test` before a release. This includes app-hosted feature and persistence tests and all UI tests. For an optional hosted run, select **iOS CI → Run workflow** in GitHub Actions and leave **Include the full UI regression suite** enabled.
 
 ## Privacy
 
