@@ -1,4 +1,9 @@
-# FinAI
+<h1 align="center">
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/Cover-mobile.svg" />
+    <img src="docs/Cover.svg" width="100%" alt="FinAI — Personal finance for iOS" />
+  </picture>
+</h1>
 
 A local-first personal finance app for iOS for importing transactions, understanding spending and planning savings.
 
