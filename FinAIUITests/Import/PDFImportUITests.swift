@@ -35,8 +35,7 @@ final class PDFImportUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Match columns"].exists)
         XCTAssertTrue(app.staticTexts["Statement currency: EUR"].exists)
         account.tap()
-        account.typeText("Statement bank")
-        app.keyboards.buttons["Done"].tap()
+        account.typeText("Statement bank\n")
         let preview = app.buttons[AccessibilityID.previewImport]
         for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
         XCTAssertTrue(preview.isHittable)

@@ -18,8 +18,7 @@ final class TransactionEditUITests: XCTestCase {
         let account = app.textFields[AccessibilityID.importAccountName]
         XCTAssertTrue(account.waitForExistence(timeout: 15))
         account.tap()
-        account.typeText("Edit bank")
-        app.keyboards.buttons["Done"].tap()
+        account.typeText("Edit bank\n")
         let preview = app.buttons[AccessibilityID.previewImport]
         for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
         preview.tap()

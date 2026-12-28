@@ -91,8 +91,7 @@ final class CSVImportUITests: XCTestCase {
         let account = app.textFields[AccessibilityID.importAccountName]
         XCTAssertTrue(account.waitForExistence(timeout: 15))
         account.tap()
-        account.typeText("Test bank")
-        app.keyboards.buttons["Done"].tap()
+        account.typeText("Test bank\n")
         let preview = app.buttons[AccessibilityID.previewImport]
         for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
         XCTAssertTrue(preview.isHittable)
