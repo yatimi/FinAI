@@ -12,6 +12,75 @@ import Testing
 
 @MainActor
 struct AssistantScopeFeatureTests {
+    @Test func threeMonthsMerchantAndTransactionsWorkWithoutModel() async throws {
+        let calendar = TestFixtures.calendar
+        let date = TestFixtures.date
+        let snapshot = try DemoData().make(referenceDate: date, calendar: calendar)
+        let query = AssistantQuery(kind: .spending, period: .previousThreeFullMonths)
+        let first = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+        let filtered = AssistantQuery(kind: .merchant, period: .previousThreeFullMonths, merchant: "REWE")
+        let answer = try FinancialAssistant().answer(filtered, snapshot: snapshot, date: date, calendar: calendar)
+        var state = AssistantFeature.State(snapshot: snapshot, referenceDate: date, calendar: calendar)
+        state.question = "Сколько я потратил за три предыдущих полных месяца?"
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: {
+            $0.date.now = date
+            $0.uuid = .incrementing
+            $0.locale = Locale(identifier: "en_US")
+            $0.assistantClient.answer = { query, snapshot, date, calendar in
+                try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+            }
+        }
+        await store.send(.askTapped) { $0.requestID = UUID(0) }
+        await store.receive(.response(UUID(0), .success(first))) {
+            $0.requestID = nil
+            $0.answer = first
+            $0.previousQuery = query
+            $0.isAnswerPresented = true
+        }
+        await store.send(.binding(.set(\.isAnswerPresented, false))) { $0.isAnswerPresented = false }
+        await store.send(.binding(.set(\.question, "А в REWE?"))) { $0.question = "А в REWE?" }
+        await store.send(.askTapped) {
+            $0.requestID = UUID(1)
+            $0.answer = nil
+        }
+        await store.receive(.response(UUID(1), .success(answer))) {
+            $0.requestID = nil
+            $0.answer = answer
+            $0.previousQuery = filtered
+            $0.isAnswerPresented = true
+        }
+        await store.send(.showTransactions(answer.interval.end, .eur))
+        await store.send(.showTransactions(answer.interval.start, .usd))
+        await store.send(.binding(.set(\.isAnswerPresented, false))) { $0.isAnswerPresented = false }
+        await store.send(.binding(.set(\.question, "Покажи операции"))) { $0.question = "Покажи операции" }
+        await store.send(.askTapped) {
+            $0.question = ""
+            $0.isAnswerPresented = true
+        }
+        await store.receive(.showTransactions(answer.interval.start, .eur)) {
+            $0.drilldown = AssistantAnswer.Drilldown(query: filtered, interval: answer.interval, currency: .eur)
+            $0.isDrilldownPresented = true
+        }
+        #expect(store.state.drilldownTransactions.count == 4)
+        #expect(store.state.drilldownTransactions.allSatisfy { $0.merchant == "REWE" })
+    }
+
+    @Test func rolloverDuringARequestDiscardsTheOldPeriod() async throws {
+        let date = TestFixtures.date
+        let calendar = TestFixtures.calendar
+        let next = try #require(calendar.date(byAdding: .month, value: 1, to: date))
+        var state = AssistantFeature.State(snapshot: .empty, referenceDate: date, calendar: calendar)
+        state.requestID = UUID(0)
+        let query = AssistantQuery(kind: .spending, period: .previousThreeFullMonths)
+        let answer = try FinancialAssistant().answer(query, snapshot: .empty, date: date, calendar: calendar)
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: { $0.date.now = next }
+        await store.send(.response(UUID(0), .success(answer)))
+        await store.receive(.contextUpdated(.empty, next, calendar)) {
+            $0.requestID = nil
+            $0.referenceDate = next
+        }
+    }
+
     @Test func typedCategoryWorksWithoutCallingInterpreter() async throws {
         var state = AssistantFeature.State(snapshot: .empty, referenceDate: TestFixtures.date, calendar: TestFixtures.calendar)
         state.question = "Сколько потратил на продукты?"
@@ -50,10 +119,9 @@ struct AssistantScopeFeatureTests {
         await store.receive(.response(UUID(0), .success(answer))) {
             $0.requestID = nil; $0.answer = answer; $0.previousQuery = query
         }
-        let currency = try #require(answer.report.currencies.first?.currency)
-        await store.send(.showTransactions(answer.report.month, currency)) {
-            $0.drilldown = SpendingDrilldown(month: answer.report.month, currency: currency,
-                                            group: .category(.groceries), excludedMerchant: merchant)
+        let currency = try #require(answer.totals.first?.currency)
+        await store.send(.showTransactions(answer.interval.start, currency)) {
+            $0.drilldown = AssistantAnswer.Drilldown(query: query, interval: answer.interval, currency: currency)
             $0.isDrilldownPresented = true
         }
         #expect(store.state.drilldownTransactions.isEmpty == false)

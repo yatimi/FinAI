@@ -5515,13 +5515,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch months without changing the category or excluded merchant. Choose “Without rent” to select whose payments to leave out."
+            "value": "Changing the period keeps your filters. Choose “Without rent” to exclude a merchant."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перемикайте місяці зі збереженням категорії й виключеного продавця. Виберіть «Без оренди», щоб указати, чиї платежі не враховувати."
+            "value": "Коли ви змінюєте період, фільтри зберігаються. Виберіть «Без оренди», щоб виключити продавця."
           }
         }
       }
@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask about spending this month or last month. Compare months or explore a category or merchant. Follow-up questions keep your category and excluded merchant when you switch months."
+            "value": "Explore spending this month, last month or over the previous three full months. Compare individual months or narrow a total by category or merchant."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запитайте про витрати цього або минулого місяця. Порівняйте місяці чи перегляньте витрати за категорією або продавцем. Під час зміни місяця уточнення зберігають вибрану категорію й виключеного продавця."
+            "value": "Переглядайте витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте окремі місяці або уточнюйте суму за категорією чи продавцем."
           }
         }
       }
@@ -5736,13 +5736,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Up to 1,000 characters. Ask about this month or last month."
+            "value": "Up to 1,000 characters. For three months, specify full calendar months."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "До 1000 символів. Запитуйте про цей або минулий місяць."
+            "value": "До 1 000 символів. Для запиту за три місяці вкажіть, що це повні календарні місяці."
           }
         }
       }
@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try asking about spending, a category, a merchant or a month comparison for this month or last month. You can also choose a suggested question."
+            "value": "Choose a suggested question or specify this month, last month or the previous three full months. Comparisons are available for individual months."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запитайте про витрати, категорію, продавця чи порівняння за цей або минулий місяць. Також можна вибрати запропоноване запитання."
+            "value": "Виберіть готове запитання або вкажіть цей місяць, минулий чи три попередні повні місяці. Порівнювати можна лише окремі місяці."
           }
         }
       }
@@ -7919,6 +7919,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Файли обробляються на цьому пристрої. Операції зберігаються лише після підтвердження. FinAI не зберігає копії початкового файлу й не змінює його. Вибір хмарного файлу в програмі «Файли» може завантажити його на пристрій."
+          }
+        }
+      }
+    },
+    "assistantThreeMonthsQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much did I spend in the previous three full months?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скільки я витратив за три попередні повні місяці?"
+          }
+        }
+      }
+    },
+    "assistantFollowUpThreeMonths": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And the previous three full months?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "А за три попередні повні місяці?"
+          }
+        }
+      }
+    },
+    "assistantChooseMerchant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by merchant"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрати продавця"
+          }
+        }
+      }
+    },
+    "assistantRangeExplanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only saved transactions are included. Missing statements can leave gaps in this period."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Враховано лише збережені операції. Без усіх виписок дані за цей період можуть бути неповними."
           }
         }
       }

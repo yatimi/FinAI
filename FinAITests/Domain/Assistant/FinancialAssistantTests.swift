@@ -24,8 +24,8 @@ struct FinancialAssistantTests {
                         TestFixtures.transaction(amount: 666, kind: .adjustment),
                         TestFixtures.transaction(amount: 25, currency: .usd)]
         let answer = try ask(.init(kind: .spending), rows)
-        #expect(answer.report.currencies.first { $0.currency == .eur }?.current.amount == amount)
-        #expect(answer.report.currencies.first { $0.currency == .usd }?.current.amount == 25)
+        #expect(answer.totals.first { $0.currency == .eur }?.amount == amount)
+        #expect(answer.totals.first { $0.currency == .usd }?.amount == 25)
         #expect(answer.categoryChanges.isEmpty)
     }
 
@@ -36,14 +36,15 @@ struct FinancialAssistantTests {
                         row("Shop", amount: 10, category: .shopping, date: previous),
                         TestFixtures.transaction(amount: 3, currency: .usd, kind: .refund)]
         let answer = try ask(.init(kind: .comparison), rows)
-        let eur = try #require(answer.report.currencies.first { $0.currency == .eur })
+        let report = try #require(answer.comparison)
+        let eur = try #require(report.currencies.first { $0.currency == .eur })
         #expect(eur.current.amount == 40)
         #expect(eur.previous.amount == 110)
         #expect(eur.change.amount == -70)
         #expect(answer.categoryChanges.first { $0.category == .housing }?.change.amount == -100)
         #expect(answer.categoryChanges.first { $0.category == .shopping }?.change.amount == 30)
-        #expect(answer.report.currencies.first { $0.currency == .usd }?.current.amount == -3)
-        for currency in answer.report.currencies {
+        #expect(answer.totals.first { $0.currency == .usd }?.amount == -3)
+        for currency in report.currencies {
             let reconciled = try answer.categoryChanges.filter { $0.change.currency == currency.currency }
                 .reduce(Money.zero(currency.currency)) { try $0.adding($1.change) }
             #expect(reconciled == currency.change)
@@ -66,9 +67,9 @@ struct FinancialAssistantTests {
                         TestFixtures.transaction(amount: Decimal.greatestFiniteMagnitude, date: outside)]
         let answer = try service.answer(.init(kind: .comparison, period: .lastMonth),
                                         snapshot: .init(accounts: [], transactions: rows), date: now, calendar: berlin)
-        #expect(answer.report.month == previous)
-        #expect(answer.report.currencies.first?.current.amount == 30)
-        #expect(answer.report.currencies.first?.previous.amount == 5)
+        #expect(answer.interval.start == previous)
+        #expect(answer.totals.first?.amount == 30)
+        #expect(answer.comparison?.currencies.first?.previous.amount == 5)
         #expect(answer.categoryChanges.first?.change.amount == 25)
     }
 
@@ -79,9 +80,9 @@ struct FinancialAssistantTests {
         let rows = [expense, refund, outlet]
         let answer = try ask(.init(kind: .merchant, merchant: " rewe "), rows)
         #expect(answer.query.merchant == "REWE")
-        #expect(answer.report.currencies.first?.current.amount == 15)
-        let drilldown = SpendingDrilldown(month: answer.report.month, currency: .eur, group: .merchant("REWE"))
-        #expect(Set(drilldown.transactions(in: .init(accounts: [], transactions: rows), calendar: calendar).map(\.id)) == Set([expense.id, refund.id]))
+        #expect(answer.totals.first?.amount == 15)
+        let drilldown = try #require(answer.drilldown(start: answer.interval.start, currency: .eur))
+        #expect(Set(drilldown.transactions(in: .init(accounts: [], transactions: rows)).map(\.id)) == Set([expense.id, refund.id]))
         #expect(throws: AssistantError.merchantNotFound) { try ask(.init(kind: .merchant, merchant: "RE"), rows) }
         #expect(throws: AssistantError.ambiguousMerchant) {
             try ask(.init(kind: .merchant, merchant: "ReWe"), [expense, row("rewe", amount: 3)])
@@ -91,7 +92,7 @@ struct FinancialAssistantTests {
     @Test func chosenExactNameDisambiguatesCaseVariantsAndPreservesLongSavedNames() throws {
         let name = String(repeating: "A", count: 201)
         let rows = try [row("REWE", amount: 1), row("rewe", amount: 2), row(name, amount: 3)]
-        #expect(try ask(.init(kind: .merchant, merchant: "rewe"), rows).report.currencies.first?.current.amount == 2)
+        #expect(try ask(.init(kind: .merchant, merchant: "rewe"), rows).totals.first?.amount == 2)
         #expect(try ask(.init(kind: .merchant, merchant: name), rows).query.merchant == name)
     }
 
@@ -103,7 +104,7 @@ struct FinancialAssistantTests {
 
     @Test func emptySnapshotAndArithmeticFailureAreExplicit() throws {
         let answer = try ask(.init(kind: .spending), [])
-        #expect(answer.report.currencies.isEmpty)
+        #expect(answer.totals.isEmpty)
         let huge = try TestFixtures.transaction(amount: Decimal.greatestFiniteMagnitude)
         #expect(throws: ValidationError.arithmeticFailure) { try ask(.init(kind: .spending), [huge, huge]) }
     }
