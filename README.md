@@ -32,7 +32,7 @@ Version **0.3.0** is the latest source release. Build and run it with Xcode; no 
 - Local savings goals with editable targets, deadlines and manually recorded savings; deterministic remaining amounts and monthly contribution schedules
 - Personal debts in either direction, with optional due dates, dated partial repayments and exact remaining amounts in the original currency
 - Saved-transaction editing from a list swipe action or transaction details, with validation, explicit saving and preserved original values
-- A read-only spending assistant with suggested questions, optional on-device free-text interpretation, currency-separated results and transaction drilldowns
+- A read-only assistant for income, cash flow and spending, with per-currency totals and the transactions behind them
 - English and Ukrainian interfaces with locale-aware money and date formatting
 - Settings with saved System, Light and Dark appearance, an iOS app-language shortcut and an in-app privacy explanation
 
@@ -130,9 +130,13 @@ Open **Home → Analytics** and browse calendar months, or return to **This mont
 
 Tap the selected-month total, a category or a merchant to see the contributing expenses and refunds. Open a transaction to inspect or correct it. These drilldowns preserve the search and filters on the Transactions tab. Calculations use exact Decimal amounts; currencies are never combined or converted.
 
-## Spending assistant
+## Financial assistant
 
-Open **Home → Assistant** to inspect spending this month or last month, compare a month with the one before it, or focus on a category or saved merchant. Suggested questions work without Apple Intelligence.
+Open **Home → Assistant** to explore this month, last month or the previous three full calendar months. Suggested questions work without Apple Intelligence.
+
+Choose **How much did I earn this month?**, then **And last month?** and **And cash flow?**. Income includes only transactions classified as income. Net flow adds refunds to income and subtracts expenses. Each currency has its own breakdown and transaction list. Transfers, adjustments and unknown transactions are excluded. These figures describe saved activity and cannot establish the available balance.
+
+Income and cash flow support period changes and switching between the two measures. Comparisons, category and merchant filters, and rent exclusions apply to spending only.
 
 On `develop` for 0.4.0, try **How much did I spend in the previous three full months?** In December this covers September 1 through November 30. Choose **Filter by merchant → REWE**, then **View transactions** for a currency. With demo data only two of those three completed months contain records. Totals reflect saved transactions and may be incomplete.
 
@@ -140,7 +144,7 @@ You can also return to the question field and type “And at REWE?” or “Show
 
 Choose **Compare with the preceding three months** from a three-month answer to see what changed by category. In December, this compares September–November with June–August. Filters apply to both ranges. Open either total to see the records behind it. If one range has no matching records for a currency, as in the demo, the assistant flags the missing history and omits the change for that currency. Percentage changes require a positive baseline.
 
-Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Other free-text interpretation uses Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates expenses minus refunds separately in each currency. Income, transfers, adjustments and unknown transactions are excluded.
+Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Income and cash flow use supported phrases on the device. Additional spending questions use Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates net spending as expenses minus refunds separately in each currency.
 
 The last successful query provides context until you clear it, the data changes or the calendar month changes. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
 

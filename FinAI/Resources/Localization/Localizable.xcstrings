@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore spending this month, last month or over the previous three full months. Compare equal periods or filter by category or merchant."
+            "value": "Explore income, cash flow and spending this month, last month or over the previous three full months. Compare spending across periods or filter it by category or merchant."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Переглядайте витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте рівні періоди або фільтруйте за категорією чи продавцем."
+            "value": "Переглядайте доходи, грошовий потік і витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте витрати за періодами або фільтруйте їх за категорією чи продавцем."
           }
         }
       }
@@ -5719,13 +5719,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask about your spending"
+            "value": "Ask about income, cash flow or spending"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запитайте про свої витрати"
+            "value": "Запитайте про доходи, грошовий потік чи витрати"
           }
         }
       }
@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose this month, last month or the previous three full months. Each comparison uses the preceding period of the same length."
+            "value": "Choose a suggested question. Income and cash flow support period changes only. Spending also supports comparisons and filters."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виберіть цей місяць, минулий або три попередні повні місяці. Для порівняння використовується попередній період такої самої тривалості."
+            "value": "Виберіть готове запитання. Для доходів і грошового потоку можна змінювати лише період. Для витрат також доступні порівняння та фільтри."
           }
         }
       }
@@ -8089,6 +8089,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для обчислення зміни у відсотках чисті витрати за попередній період мають бути додатними."
+          }
+        }
+      }
+    },
+    "assistantIncomeQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much did I earn this month?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Який мій дохід за цей місяць?"
+          }
+        }
+      }
+    },
+    "assistantCashFlowQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is my cash flow this month?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Який мій грошовий потік за цей місяць?"
+          }
+        }
+      }
+    },
+    "assistantAndIncome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And income?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "А дохід?"
+          }
+        }
+      }
+    },
+    "assistantAndCashFlow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And cash flow?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "А грошовий потік?"
+          }
+        }
+      }
+    },
+    "assistantIncomeExplanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only transactions marked as income are included, separately for each currency. Refunds and transfers are excluded."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Враховано лише операції з типом «Дохід», окремо для кожної валюти. Повернення коштів і перекази виключено."
           }
         }
       }

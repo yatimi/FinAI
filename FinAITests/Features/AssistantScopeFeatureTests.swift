@@ -12,6 +12,50 @@ import Testing
 
 @MainActor
 struct AssistantScopeFeatureTests {
+    @Test func offlineIncomeSwitchesToFlowWithoutLosingPeriod() async throws {
+        let calendar = TestFixtures.calendar
+        let date = TestFixtures.date
+        let snapshot = try DemoData().make(referenceDate: date, calendar: calendar)
+        let query = AssistantQuery(kind: .income, period: .lastMonth)
+        let flow = AssistantQuery(kind: .cashFlow, period: .lastMonth)
+        let first = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+        let second = try FinancialAssistant().answer(flow, snapshot: snapshot, date: date, calendar: calendar)
+        var state = AssistantFeature.State(snapshot: snapshot, referenceDate: date, calendar: calendar)
+        state.question = "Сколько я заработал за прошлый месяц?"
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: {
+            $0.date.now = date
+            $0.uuid = .incrementing
+            $0.locale = Locale(identifier: "en_US")
+            $0.assistantClient.answer = { query, snapshot, date, calendar in
+                try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+            }
+        }
+        await store.send(.askTapped) { $0.requestID = UUID(0) }
+        await store.receive(.response(UUID(0), .success(first))) {
+            $0.requestID = nil
+            $0.answer = first
+            $0.previousQuery = query
+            $0.isAnswerPresented = true
+        }
+        await store.send(.withoutRentTapped)
+        await store.send(.merchantChosen("REWE"))
+        await store.send(.switchFlowMetric) {
+            $0.requestID = UUID(1)
+            $0.answer = nil
+        }
+        await store.receive(.response(UUID(1), .success(second))) {
+            $0.requestID = nil
+            $0.answer = second
+            $0.previousQuery = flow
+        }
+        let drilldown = try #require(second.drilldown(start: second.interval.start, currency: .usd))
+        await store.send(.showTransactions(second.interval.start, .usd)) {
+            $0.drilldown = drilldown
+            $0.isDrilldownPresented = true
+        }
+        #expect(store.state.drilldownTransactions.map(\.merchant) == ["Demo hotel"])
+    }
+
     @Test func threeMonthsMerchantAndTransactionsWorkWithoutModel() async throws {
         let calendar = TestFixtures.calendar
         let date = TestFixtures.date

@@ -9,6 +9,37 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testIncomeToCashFlowKeepsMonthAndOpensUSDTransactions() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantIncome]
+        reveal(question, in: app)
+        question.tap()
+        let month = app.staticTexts[AccessibilityID.assistantAnswerMonth]
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+        let current = month.label
+        app.buttons[AccessibilityID.assistantFollowUpPeriod].tap()
+        XCTAssertTrue(app.buttons["And this month?"].waitForExistence(timeout: 10))
+        let selected = month.label
+        XCTAssertNotEqual(current, selected)
+        let income = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "3,400")).firstMatch
+        reveal(income, in: app)
+        let change = app.buttons[AccessibilityID.assistantSwitchMetric]
+        reveal(change, in: app, upward: false)
+        change.tap()
+        XCTAssertTrue(app.buttons["And income?"].waitForExistence(timeout: 10))
+        XCTAssertEqual(month.label, selected)
+        XCTAssertFalse(app.buttons[AccessibilityID.assistantChooseMerchant].exists)
+        let usd = app.buttons["\(AccessibilityID.assistantCurrentTransactions)-USD"]
+        reveal(usd, in: app)
+        usd.tap()
+        let list = app.collectionViews[AccessibilityID.assistantTransactions]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        XCTAssertEqual(list.buttons.count, 1)
+        XCTAssertTrue(list.buttons.firstMatch.label.contains("Demo hotel"))
+    }
+
+    @MainActor
     func testThreeMonthComparisonShowsMissingHistory() {
         continueAfterFailure = false
         let app = launch()

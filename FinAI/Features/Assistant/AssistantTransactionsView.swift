@@ -23,13 +23,22 @@ struct AssistantTransactionsView: View {
                         Text(.assistantExcludedMerchant)
                         Text(verbatim: excluded)
                     }
-                    Text(drilldown.query.period == .previousThreeFullMonths ? .assistantRangeExplanation : .spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
+                    if !drilldown.query.kind.isSpending {
+                        Text(drilldown.query.kind.answerTitle).font(.headline)
+                        Text(drilldown.query.kind.scopeExplanation).font(.footnote).foregroundStyle(.secondary)
+                    } else if drilldown.query.period != .previousThreeFullMonths {
+                        Text(.spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if drilldown.query.period == .previousThreeFullMonths {
+                        Text(.assistantRangeExplanation).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             }
-            if store.drilldownTransactions.isEmpty {
+            let rows = store.drilldownTransactions
+            if rows.isEmpty {
                 Text(.noMatchingTransactions)
             }
-            ForEach(store.drilldownTransactions) { transaction in
+            ForEach(rows) { transaction in
                 Button { store.send(.transactionTapped(transaction.id)) } label: {
                     TransactionRow(transaction: transaction).contentShape(Rectangle())
                 }

@@ -43,6 +43,10 @@ struct AssistantView: View {
                             }
                         } label: { Text(.assistantMerchantQuestion) }
                     }
+                    Button(.assistantIncomeQuestion) { store.send(.suggested(AssistantQuery(kind: .income))) }
+                        .accessibilityIdentifier(AccessibilityID.assistantIncome)
+                    Button(.assistantCashFlowQuestion) { store.send(.suggested(AssistantQuery(kind: .cashFlow))) }
+                        .accessibilityIdentifier(AccessibilityID.assistantCashFlow)
                 }
                 Section(.assistantYourQuestion) {
                     Group {
@@ -101,14 +105,20 @@ struct AssistantView: View {
         List {
             if let answer = store.answer {
                 Section(.assistantFollowUp) {
-                    let merchants = store.merchants
-                    Text(.assistantFollowUpExplanation).font(.footnote).foregroundStyle(.secondary)
+                    if answer.query.kind.isSpending {
+                        Text(.assistantFollowUpExplanation).font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Button(answer.query.kind == .income ? .assistantAndCashFlow : .assistantAndIncome) {
+                            store.send(.switchFlowMetric)
+                        }
+                        .accessibilityIdentifier(AccessibilityID.assistantSwitchMetric)
+                    }
                     Button(answer.query.period == .thisMonth ? .assistantFollowUpLastMonth : .assistantFollowUpThisMonth) {
                         store.send(.followUp(answer.query.period == .thisMonth ? .lastMonth : .thisMonth))
                     }
                     .accessibilityIdentifier(AccessibilityID.assistantFollowUpPeriod)
                     if answer.query.period == .previousThreeFullMonths {
-                        if answer.comparison == nil {
+                        if answer.query.kind.isSpending && answer.comparison == nil {
                             Button(.assistantComparePeriods) { store.send(.comparePeriods) }
                                 .accessibilityIdentifier(AccessibilityID.assistantComparePeriods)
                         }
@@ -116,23 +126,26 @@ struct AssistantView: View {
                     } else {
                         Button(.assistantFollowUpThreeMonths) { store.send(.followUp(.previousThreeFullMonths)) }
                     }
-                    let options = merchants.filter { $0 != answer.query.excludedMerchant }
-                    if !options.isEmpty {
-                        DisclosureGroup(isExpanded: $isMerchantListExpanded) {
-                            ForEach(options, id: \.self) { merchant in
-                                Button(merchant) {
-                                    isMerchantListExpanded = false
-                                    store.send(.merchantChosen(merchant))
+                    if answer.query.kind.isSpending {
+                        let merchants = store.merchants
+                        let options = merchants.filter { $0 != answer.query.excludedMerchant }
+                        if !options.isEmpty {
+                            DisclosureGroup(isExpanded: $isMerchantListExpanded) {
+                                ForEach(options, id: \.self) { merchant in
+                                    Button(merchant) {
+                                        isMerchantListExpanded = false
+                                        store.send(.merchantChosen(merchant))
+                                    }
                                 }
-                            }
-                        } label: { Text(.assistantChooseMerchant) }
-                        .accessibilityIdentifier(AccessibilityID.assistantChooseMerchant)
-                    }
-                    if !merchants.isEmpty {
-                        Button(.assistantWithoutRent) { store.send(.withoutRentTapped) }
-                    }
-                    if answer.query.excludedMerchant != nil {
-                        Button(.assistantRemoveExclusion) { store.send(.removeExclusionTapped) }
+                            } label: { Text(.assistantChooseMerchant) }
+                            .accessibilityIdentifier(AccessibilityID.assistantChooseMerchant)
+                        }
+                        if !merchants.isEmpty {
+                            Button(.assistantWithoutRent) { store.send(.withoutRentTapped) }
+                        }
+                        if answer.query.excludedMerchant != nil {
+                            Button(.assistantRemoveExclusion) { store.send(.removeExclusionTapped) }
+                        }
                     }
                 }
                 AssistantAnswerView(answer: answer) { start, currency in
