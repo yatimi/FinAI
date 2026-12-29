@@ -9,6 +9,22 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testThreeMonthComparisonShowsMissingHistory() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantThreeMonths]
+        reveal(question, in: app)
+        question.tap()
+        let compare = app.buttons[AccessibilityID.assistantComparePeriods]
+        reveal(compare, in: app)
+        compare.tap()
+        let notice = app.staticTexts[AccessibilityID.assistantMissingPeriod].firstMatch
+        reveal(notice, in: app)
+        XCTAssertFalse(app.staticTexts["Changes by category"].exists)
+        XCTAssertFalse(app.buttons["View previous period’s transactions"].exists)
+    }
+
+    @MainActor
     func testThreeFullMonthsAtMerchantShowsMatchingRows() {
         continueAfterFailure = false
         let app = launch()

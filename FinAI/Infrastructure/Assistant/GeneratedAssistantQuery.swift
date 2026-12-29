@@ -139,7 +139,6 @@ struct GeneratedAssistantQuery: Sendable {
         let phrases = AssistantPeriodQuestion.phrases.map(Self.words)
         while let token = words.first {
             if let phrase = phrases.first(where: { words.starts(with: $0) }) {
-                guard operation != .comparison else { throw AssistantError.unsupportedQuestion }
                 // Keep the period preposition out of the merchant name.
                 let prepositions = ["over", "in", "for", "за"]
                 let suffixLength = scope.last == "the" ? 2 : 1

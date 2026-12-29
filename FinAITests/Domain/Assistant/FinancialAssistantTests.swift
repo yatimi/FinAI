@@ -40,7 +40,7 @@ struct FinancialAssistantTests {
         let eur = try #require(report.currencies.first { $0.currency == .eur })
         #expect(eur.current.amount == 40)
         #expect(eur.previous.amount == 110)
-        #expect(eur.change.amount == -70)
+        #expect(eur.change?.amount == -70)
         #expect(answer.categoryChanges.first { $0.category == .housing }?.change.amount == -100)
         #expect(answer.categoryChanges.first { $0.category == .shopping }?.change.amount == 30)
         #expect(answer.totals.first { $0.currency == .usd }?.amount == -3)

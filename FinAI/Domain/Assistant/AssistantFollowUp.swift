@@ -14,6 +14,14 @@ struct AssistantFollowUp: Sendable {
             .trimmingCharacters(in: CharacterSet(charactersIn: "?.!"))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let text = original.lowercased()
+        if ["compare with the preceding three months", "порівняй із попередніми трьома місяцями",
+            "сравни с предыдущими тремя месяцами"].contains(text) {
+            guard var query = previous, query.period == .previousThreeFullMonths else {
+                throw AssistantError.unsupportedQuestion
+            }
+            query.kind = .comparison
+            return query
+        }
         for prefix in ["and at ", "what about at ", "а в ", "а у "] where text.hasPrefix(prefix) {
             guard let previous else { throw AssistantError.unsupportedQuestion }
             return try applying(merchant: String(original.dropFirst(prefix.count)), to: previous)
@@ -21,7 +29,7 @@ struct AssistantFollowUp: Sendable {
         if AssistantPeriodQuestion.phrases.contains(where: {
             text == "and the " + $0 || text == "and over the " + $0 || text == "а за " + $0
         }) {
-            guard let previous, previous.kind != .comparison else { throw AssistantError.unsupportedQuestion }
+            guard let previous else { throw AssistantError.unsupportedQuestion }
             return applying(.previousThreeFullMonths, to: previous)
         }
         let period: AssistantQuery.Period
@@ -38,11 +46,11 @@ struct AssistantFollowUp: Sendable {
     }
 
     func applying(merchant: String, to previous: AssistantQuery) throws -> AssistantQuery {
-        guard previous.kind != .comparison, !merchant.isEmpty, merchant != previous.excludedMerchant else {
+        guard !merchant.isEmpty, merchant != previous.excludedMerchant else {
             throw AssistantError.unsupportedQuestion
         }
         var query = previous
-        query.kind = .merchant
+        if query.kind != .comparison { query.kind = .merchant }
         query.merchant = merchant
         return query
     }

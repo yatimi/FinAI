@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore spending this month, last month or over the previous three full months. Compare individual months or narrow a total by category or merchant."
+            "value": "Explore spending this month, last month or over the previous three full months. Compare equal periods or filter by category or merchant."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Переглядайте витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте окремі місяці або уточнюйте суму за категорією чи продавцем."
+            "value": "Переглядайте витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте рівні періоди або фільтруйте за категорією чи продавцем."
           }
         }
       }
@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a suggested question or specify this month, last month or the previous three full months. Comparisons are available for individual months."
+            "value": "Choose this month, last month or the previous three full months. Each comparison uses the preceding period of the same length."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виберіть готове запитання або вкажіть цей місяць, минулий чи три попередні повні місяці. Порівнювати можна лише окремі місяці."
+            "value": "Виберіть цей місяць, минулий або три попередні повні місяці. Для порівняння використовується попередній період такої самої тривалості."
           }
         }
       }
@@ -7987,6 +7987,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Враховано лише збережені операції. Без усіх виписок дані за цей період можуть бути неповними."
+          }
+        }
+      }
+    },
+    "assistantComparePeriods": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with the preceding three months"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порівняй із попередніми трьома місяцями"
+          }
+        }
+      }
+    },
+    "assistantPreviousPeriod": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preceding three months"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попередні три місяці"
+          }
+        }
+      }
+    },
+    "assistantPreviousTotal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous period net spending"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чисті витрати за попередній період"
+          }
+        }
+      }
+    },
+    "assistantPriorTransactions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View previous period’s transactions"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглянути операції за попередній період"
+          }
+        }
+      }
+    },
+    "assistantMissingPeriod": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching records for this currency in one period. There isn’t enough data to show a change."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За один із періодів немає відповідних операцій у цій валюті. Недостатньо даних, щоб показати зміну."
+          }
+        }
+      }
+    },
+    "assistantNoRatio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentage change requires positive net spending in the previous period."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для обчислення зміни у відсотках чисті витрати за попередній період мають бути додатними."
           }
         }
       }

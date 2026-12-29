@@ -37,31 +37,52 @@ struct AssistantAnswerView: View {
         }
         ForEach(answer.totals, id: \.currency) { total in
             Section(total.currency.code) {
-                MoneyMetricRow(title: isRange ? .netSpending : .currentMonthNetSpending,
-                               money: total)
-                Button(.assistantViewTransactions) { showTransactions(answer.interval.start, total.currency) }
-                    .accessibilityIdentifier("\(AccessibilityID.assistantCurrentTransactions)-\(total.currency.code)")
-                if let report = answer.comparison,
-                   let spending = report.currencies.first(where: { $0.currency == total.currency }) {
-                    LabeledContent(.previousMonth) {
-                        Text(report.previousMonth, format: .dateTime.month(.wide).year())
+                let entry = answer.comparison?.currencies.first { $0.currency == total.currency }
+                if isRange && entry?.hasCurrentRecords == false {
+                    Text(.noMatchingTransactions)
+                } else {
+                    MoneyMetricRow(title: isRange ? .netSpending : .currentMonthNetSpending, money: total)
+                    Button(.assistantViewTransactions) { showTransactions(answer.interval.start, total.currency) }
+                        .accessibilityIdentifier("\(AccessibilityID.assistantCurrentTransactions)-\(total.currency.code)")
+                }
+                if let report = answer.comparison, let spending = entry {
+                    LabeledContent(isRange ? .assistantPreviousPeriod : .previousMonth) {
+                        AssistantPeriodLabel(interval: report.previousInterval, period: answer.query.period)
+                            .accessibilityIdentifier(AccessibilityID.assistantPreviousPeriod)
                     }
-                    MoneyMetricRow(title: .previousMonthNetSpending, money: spending.previous)
-                    MoneyMetricRow(title: .changeInNetSpending, money: spending.change)
-                    if let ratio = spending.changeRatio {
-                        LabeledContent(.percentageChange) { Text(ratio, format: .percent.precision(.fractionLength(1))) }
+                    if isRange && !spending.hasPreviousRecords {
+                        Text(.noMatchingTransactions)
                     } else {
-                        Text(.percentageChangeUnavailableExplanation).font(.footnote).foregroundStyle(.secondary)
+                        MoneyMetricRow(title: isRange ? .assistantPreviousTotal : .previousMonthNetSpending,
+                                       money: spending.previous)
+                        Button(isRange ? .assistantPriorTransactions : .assistantViewPreviousTransactions) {
+                            showTransactions(report.previousInterval.start, spending.currency)
+                        }
                     }
-                    Button(.assistantViewPreviousTransactions) { showTransactions(report.previousMonth, spending.currency) }
-                    let changes = answer.categoryChanges.filter { $0.change.currency == spending.currency }
-                    Text(.assistantCategoryChanges).font(.headline)
-                    if changes.isEmpty { Text(.assistantNoCategoryChanges) }
-                    ForEach(changes) { change in
-                        MoneyMetricRow(title: change.category.title, money: change.change)
+                    if let change = spending.change {
+                        changes(for: spending, change: change)
+                    } else {
+                        Text(.assistantMissingPeriod)
+                            .accessibilityIdentifier(AccessibilityID.assistantMissingPeriod)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func changes(for spending: AssistantComparison.Entry, change: Money) -> some View {
+        MoneyMetricRow(title: .changeInNetSpending, money: change)
+        if let ratio = spending.changeRatio {
+            LabeledContent(.percentageChange) { Text(ratio, format: .percent.precision(.fractionLength(1))) }
+        } else {
+            Text(.assistantNoRatio).font(.footnote).foregroundStyle(.secondary)
+        }
+        let changes = answer.categoryChanges.filter { $0.change.currency == spending.currency }
+        Text(.assistantCategoryChanges).font(.headline)
+        if changes.isEmpty { Text(.assistantNoCategoryChanges) }
+        ForEach(changes) { change in
+            MoneyMetricRow(title: change.category.title, money: change.change)
         }
     }
 }

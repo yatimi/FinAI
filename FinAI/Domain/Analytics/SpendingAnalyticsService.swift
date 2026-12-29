@@ -28,7 +28,7 @@ struct SpendingAnalyticsService: Sendable {
             let rows = current.filter { $0.money.currency == currency }
             return try MonthlySpending(
                 currency: currency, current: currentTotal, previous: previousTotal, change: change,
-                changeRatio: ratio(change: change.amount, baseline: previousTotal.amount),
+                changeRatio: Self.ratio(change: change.amount, baseline: previousTotal.amount),
                 categories: breakdown(rows, currency: currency) { .category($0.category) },
                 merchants: breakdown(rows, currency: currency) { .merchant($0.merchant) },
                 days: dailySpending(rows, currency: currency, month: month, calendar: calendar)
@@ -86,7 +86,7 @@ struct SpendingAnalyticsService: Sendable {
         }
     }
 
-    private func ratio(change: Decimal, baseline: Decimal) throws -> Decimal? {
+    static func ratio(change: Decimal, baseline: Decimal) throws -> Decimal? {
         guard baseline > 0 else { return nil }
         var numerator = change
         var denominator = baseline

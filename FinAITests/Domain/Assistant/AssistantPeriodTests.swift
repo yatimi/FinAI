@@ -87,10 +87,9 @@ struct AssistantPeriodTests {
                                         date: TestFixtures.date, calendar: calendar)
         #expect(answer.totals.isEmpty)
         #expect(answer.drilldown(start: answer.interval.start, currency: .eur) == nil)
-        #expect(throws: AssistantError.unsupportedQuestion) {
-            try service.answer(.init(kind: .comparison, period: period), snapshot: .empty,
-                               date: TestFixtures.date, calendar: calendar)
-        }
+        let empty = try service.answer(.init(kind: .comparison, period: period), snapshot: .empty,
+                                       date: TestFixtures.date, calendar: calendar)
+        #expect(empty.comparison?.currencies.isEmpty == true)
         let previous = AssistantQuery(kind: .spending, period: period, category: .groceries, excludedMerchant: "Rent")
         let follow = try #require(try AssistantFollowUp().resolve("And at REWE?", previous: previous))
         #expect(follow == .init(kind: .merchant, period: period, merchant: "REWE", category: .groceries, excludedMerchant: "Rent"))
@@ -107,6 +106,46 @@ struct AssistantPeriodTests {
     @Test(arguments: ["Spending last three months", "Витрати за останні три місяці", "Сколько за последние 3 месяца?"])
     func ambiguousPeriodsAreRejected(_ question: String) {
         #expect(throws: AssistantError.unsupportedQuestion) { try AssistantPeriodQuestion().resolve(question) }
+    }
+
+    @Test(arguments: ["Compare spending over the previous three full months",
+                      "Порівняй витрати за три попередні повні місяці",
+                      "Сравни расходы за три предыдущих полных месяца"])
+    func compareExplicitPeriodsOffline(_ question: String) throws {
+        #expect(try AssistantPeriodQuestion().resolve(question) == .init(kind: .comparison, period: period))
+    }
+
+    @Test func comparisonFollowUpKeepsFiltersAndRequiresThreeMonths() throws {
+        let previous = AssistantQuery(kind: .merchant, period: period, merchant: "REWE", category: .groceries, excludedMerchant: "Rent")
+        let question = "Сравни с предыдущими тремя месяцами"
+        var expected = previous
+        expected.kind = .comparison
+        #expect(try AssistantFollowUp().resolve(question, previous: previous) == expected)
+        #expect(throws: AssistantError.unsupportedQuestion) {
+            try AssistantFollowUp().resolve(question, previous: .init(kind: .spending))
+        }
+    }
+
+    @Test func missingCurrencyHistoryDiffersFromARecordedZero() throws {
+        let now = try date(2026, 12, 12)
+        let earlier = try date(2026, 6, 1)
+        let recent = try date(2026, 9, 1)
+        let rows = try [TestFixtures.transaction(amount: 50, currency: .usd, date: earlier),
+                        TestFixtures.transaction(amount: 10, date: earlier),
+                        TestFixtures.transaction(amount: 10, kind: .refund, date: earlier),
+                        TestFixtures.transaction(amount: 20, date: recent)]
+        let answer = try FinancialAssistant().answer(.init(kind: .comparison, period: period),
+            snapshot: .init(accounts: [], transactions: rows), date: now, calendar: calendar)
+        let report = try #require(answer.comparison)
+        let usd = try #require(report.currencies.first { $0.currency == .usd })
+        #expect(usd.change == nil)
+        #expect(usd.changeRatio == nil)
+        #expect(answer.drilldown(start: recent, currency: .usd) == nil)
+        #expect(answer.drilldown(start: earlier, currency: .usd) != nil)
+        let eur = try #require(report.currencies.first { $0.currency == .eur })
+        #expect(eur.change?.amount == 20)
+        #expect(eur.changeRatio == nil)
+        #expect(answer.categoryChanges.map(\.change.currency) == [.eur])
     }
 
     private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {

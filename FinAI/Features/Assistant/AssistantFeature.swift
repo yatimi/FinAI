@@ -41,6 +41,7 @@ struct AssistantFeature {
         case suggested(AssistantQuery)
         case followUp(AssistantQuery.Period)
         case merchantChosen(String)
+        case comparePeriods
         case withoutRentTapped, rentSelectionCancelled, removeExclusionTapped
         case rentMerchantChosen(String)
         case response(UUID, Result<AssistantAnswer, AssistantError>)
@@ -119,6 +120,11 @@ struct AssistantFeature {
                 guard !state.isLoading, var query = state.previousQuery, query.excludedMerchant != nil,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 query.excludedMerchant = nil
+                return start(&state, query: query, question: "", preservingPresentation: true)
+            case .comparePeriods:
+                guard !state.isLoading, var query = state.answer?.query, query.period == .previousThreeFullMonths,
+                      state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
+                query.kind = .comparison
                 return start(&state, query: query, question: "", preservingPresentation: true)
             case let .merchantChosen(merchant):
                 guard !state.isLoading, let previous = state.previousQuery, state.merchants.contains(merchant),

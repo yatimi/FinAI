@@ -18,6 +18,11 @@ struct AssistantPeriodQuestion {
 
     func resolve(_ question: String) throws -> AssistantQuery? {
         let text = AssistantCategoryVocabulary.normalized(question)
+        let comparisons = ["compare spending over the", "compare spending in the", "compare spending for the",
+                           "compare spending", "порівняй витрати за", "сравни расходы за"]
+        if Self.phrases.contains(where: { phrase in comparisons.contains { text == $0 + " " + phrase } }) {
+            return AssistantQuery(kind: .comparison, period: .previousThreeFullMonths)
+        }
         let prefixes = ["how much did i spend in the", "how much did i spend over the", "spending for the",
                         "скільки я витратив за", "скільки я витратила за", "скільки витратив за",
                         "сколько я потратил за", "сколько я потратила за", "сколько потратил за"]
