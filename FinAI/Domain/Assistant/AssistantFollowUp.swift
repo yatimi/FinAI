@@ -15,7 +15,7 @@ struct AssistantFollowUp: Sendable {
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let text = original.lowercased()
         if let kind = AssistantFlowQuestion().followUp(text) {
-            guard let previous, !previous.kind.isSpending else { throw AssistantError.unsupportedQuestion }
+            guard let previous, previous.kind.isFlow else { throw AssistantError.unsupportedQuestion }
             return AssistantQuery(kind: kind, period: previous.period)
         }
         if ["compare with the preceding three months", "порівняй із попередніми трьома місяцями",
@@ -33,7 +33,7 @@ struct AssistantFollowUp: Sendable {
         if AssistantPeriodQuestion.phrases.contains(where: {
             text == "and the " + $0 || text == "and over the " + $0 || text == "а за " + $0
         }) {
-            guard let previous else { throw AssistantError.unsupportedQuestion }
+            guard let previous, !previous.kind.isRecurring else { throw AssistantError.unsupportedQuestion }
             return applying(.previousThreeFullMonths, to: previous)
         }
         let period: AssistantQuery.Period
@@ -45,7 +45,7 @@ struct AssistantFollowUp: Sendable {
         default:
             return nil
         }
-        guard let previous else { throw AssistantError.unsupportedQuestion }
+        guard let previous, !previous.kind.isRecurring else { throw AssistantError.unsupportedQuestion }
         return applying(period, to: previous)
     }
 

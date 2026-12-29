@@ -12,6 +12,65 @@ import Testing
 
 @MainActor
 struct AssistantScopeFeatureTests {
+    @Test func recurringQuestionsSwitchScopeAndOpenMatchingPaymentsOffline() async throws {
+        let calendar = TestFixtures.calendar
+        let date = TestFixtures.date
+        let snapshot = try DemoData().make(referenceDate: date, calendar: calendar)
+        let all = AssistantQuery(kind: .recurringPayments, period: .history)
+        let subscriptions = AssistantQuery(kind: .possibleSubscriptions, period: .history)
+        let first = try FinancialAssistant().answer(all, snapshot: snapshot, date: date, calendar: calendar)
+        let second = try FinancialAssistant().answer(subscriptions, snapshot: snapshot, date: date, calendar: calendar)
+        var state = AssistantFeature.State(snapshot: snapshot, referenceDate: date, calendar: calendar)
+        state.question = "Какие у меня регулярные платежи?"
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: {
+            $0.date.now = date
+            $0.uuid = .incrementing
+            $0.locale = Locale(identifier: "en_US")
+            $0.assistantClient.answer = { query, snapshot, date, calendar in
+                try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+            }
+        }
+        await store.send(.askTapped) { $0.requestID = UUID(0) }
+        await store.receive(.response(UUID(0), .success(first))) {
+            $0.requestID = nil
+            $0.answer = first
+            $0.previousQuery = all
+            $0.isAnswerPresented = true
+        }
+        await store.send(.switchFlowMetric)
+        await store.send(.followUp(.lastMonth))
+        await store.send(.switchRecurringScope) {
+            $0.requestID = UUID(1)
+            $0.answer = nil
+        }
+        await store.receive(.response(UUID(1), .success(second))) {
+            $0.requestID = nil
+            $0.answer = second
+            $0.previousQuery = subscriptions
+        }
+        guard case let .recurring(payments) = second.result else {
+            Issue.record("Expected possible subscriptions")
+            return
+        }
+        #expect(payments.map(\.merchant) == ["Spotify"])
+        let payment = try #require(payments.first)
+        let evidence = try #require(second.drilldown(paymentID: payment.id))
+        await store.send(.showPayment(payment.id)) {
+            $0.drilldown = evidence
+            $0.isDrilldownPresented = true
+        }
+        #expect(store.state.drilldownTransactions.map(\.id) == Array(payment.transactionIDs.reversed()))
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: date))
+        await store.send(.contextUpdated(snapshot, tomorrow, calendar)) {
+            $0.referenceDate = tomorrow
+            $0.answer = nil
+            $0.previousQuery = nil
+            $0.isAnswerPresented = false
+            $0.drilldown = nil
+            $0.isDrilldownPresented = false
+        }
+    }
+
     @Test func offlineIncomeSwitchesToFlowWithoutLosingPeriod() async throws {
         let calendar = TestFixtures.calendar
         let date = TestFixtures.date
@@ -145,6 +204,21 @@ struct AssistantScopeFeatureTests {
         #expect(entry.changeRatio == nil)
         #expect(entry.change == nil)
         #expect(answer.categoryChanges.isEmpty)
+    }
+
+    @Test func recurringResponseFromYesterdayIsDiscardedWithinTheSameMonth() async throws {
+        let calendar = TestFixtures.calendar
+        let date = TestFixtures.date
+        let next = try #require(calendar.date(byAdding: .day, value: 1, to: date))
+        var state = AssistantFeature.State(snapshot: .empty, referenceDate: date, calendar: calendar)
+        state.requestID = UUID(0)
+        let query = AssistantQuery(kind: .possibleSubscriptions, period: .history)
+        let answer = try FinancialAssistant().answer(query, snapshot: .empty, date: date, calendar: calendar)
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: { $0.date.now = next }
+        await store.send(.response(UUID(0), .success(answer))) {
+            $0.requestID = nil
+            $0.referenceDate = next
+        }
     }
 
     @Test func rolloverDuringARequestDiscardsTheOldPeriod() async throws {

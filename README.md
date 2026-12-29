@@ -32,7 +32,7 @@ Version **0.3.0** is the latest source release. Build and run it with Xcode; no 
 - Local savings goals with editable targets, deadlines and manually recorded savings; deterministic remaining amounts and monthly contribution schedules
 - Personal debts in either direction, with optional due dates, dated partial repayments and exact remaining amounts in the original currency
 - Saved-transaction editing from a list swipe action or transaction details, with validation, explicit saving and preserved original values
-- A read-only assistant for income, cash flow and spending, with per-currency totals and the transactions behind them
+- A read-only assistant for spending, income, cash flow, recurring payments and possible subscriptions, with links to the underlying transactions
 - English and Ukrainian interfaces with locale-aware money and date formatting
 - Settings with saved System, Light and Dark appearance, an iOS app-language shortcut and an in-app privacy explanation
 
@@ -146,9 +146,11 @@ Choose **Compare with the preceding three months** from a three-month answer to 
 
 Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Income and cash flow use supported phrases on the device. Additional spending questions use Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates net spending as expenses minus refunds separately in each currency.
 
-The last successful query provides context until you clear it, the data changes or the calendar month changes. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
+The last successful query provides context until you clear it, the data changes or the calendar month changes. Recurring payment results also expire when the reporting day changes. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
 
 ## Regular payments
+
+In **Home → Assistant**, choose **What recurring payments do I have?** and then **Only possible subscriptions**. You can also ask **What subscriptions do I have?** directly. Both questions work offline and use all saved history through the time of the request. Select **View transactions** to inspect the exact charges in a series. Asking how much you spent on subscriptions instead gives a category total for the selected period, including one-off expenses and refunds.
 
 Open **Home → Analytics → Regular payments** to inspect possible repeating expenses. Detection requires at least three positive expenses with the same saved merchant, exact amount, currency and account. All payments in that group must follow consecutive weekly, monthly or yearly dates, anchored to the first payment. Posting tolerance is one day for weekly patterns and three days for monthly/yearly patterns. Same-day duplicates and irregular groups are omitted.
 

@@ -26,28 +26,7 @@ struct RecurringPaymentsView: View {
             }
             ForEach(payments) { payment in
                 Section {
-                    LabeledContent {
-                        MoneyText(money: payment.money)
-                    } label: {
-                        Text(verbatim: payment.merchant)
-                            .font(.headline)
-                    }
-                    if let account = accounts.first(where: { $0.id == payment.id.accountID }) {
-                        LabeledContent(.account) { Text(verbatim: account.name) }
-                    }
-                    LabeledContent(.interval) { Text(title(for: payment.cadence)) }
-                    if payment.isSubscriptionCandidate {
-                        Text(.possibleSubscription)
-                    }
-                    LabeledContent(.matchingPayments) { Text(payment.transactionIDs.count, format: .number) }
-                    LabeledContent(.firstObserved) { Text(payment.firstDate, format: .dateTime.day().month().year()) }
-                    LabeledContent(.lastObserved) { Text(payment.lastDate, format: .dateTime.day().month().year()) }
-                    LabeledContent(.nextDateFromPattern) { Text(payment.expectedDate, format: .dateTime.day().month().year()) }
-                    Text(payment.isStale
-                         ? .staleRecurringPaymentExplanation
-                         : .recurringEstimateExplanation)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    RecurringPaymentDetails(payment: payment, account: accounts.first { $0.id == payment.id.accountID })
                 }
             }
             Section {
@@ -58,13 +37,5 @@ struct RecurringPaymentsView: View {
         }
         .navigationTitle(.regularPayments)
         .accessibilityIdentifier(AccessibilityID.recurringPayments)
-    }
-
-    private func title(for cadence: RecurringPayment.Cadence) -> LocalizedStringResource {
-        switch cadence {
-        case .weekly: .weekly
-        case .monthly: .monthly
-        case .yearly: .yearly
-        }
     }
 }
