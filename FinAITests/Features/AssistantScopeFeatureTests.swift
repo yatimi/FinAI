@@ -65,6 +65,44 @@ struct AssistantScopeFeatureTests {
         #expect(store.state.drilldownTransactions.allSatisfy { $0.merchant == "REWE" })
     }
 
+    @Test func compareSelectedMerchantWithMissingEarlierData() async throws {
+        let calendar = TestFixtures.calendar
+        let date = TestFixtures.date
+        let snapshot = try DemoData().make(referenceDate: date, calendar: calendar)
+        let query = AssistantQuery(kind: .merchant, period: .previousThreeFullMonths, merchant: "REWE")
+        let first = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+        var comparison = query
+        comparison.kind = .comparison
+        let answer = try FinancialAssistant().answer(comparison, snapshot: snapshot, date: date, calendar: calendar)
+        var state = AssistantFeature.State(snapshot: snapshot, referenceDate: date, calendar: calendar)
+        state.previousQuery = query
+        state.answer = first
+        state.isAnswerPresented = true
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: {
+            $0.date.now = date
+            $0.locale = Locale(identifier: "en_US")
+            $0.uuid = .incrementing
+            $0.assistantClient.answer = { query, snapshot, date, calendar in
+                try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+            }
+        }
+        await store.send(.comparePeriods) {
+            $0.requestID = UUID(0)
+            $0.answer = nil
+        }
+        await store.receive(.response(UUID(0), .success(answer))) {
+            $0.requestID = nil
+            $0.answer = answer
+            $0.previousQuery = comparison
+        }
+        let entry = try #require(store.state.answer?.comparison?.currencies.first)
+        #expect(entry.hasCurrentRecords)
+        #expect(!entry.hasPreviousRecords)
+        #expect(entry.changeRatio == nil)
+        #expect(entry.change == nil)
+        #expect(answer.categoryChanges.isEmpty)
+    }
+
     @Test func rolloverDuringARequestDiscardsTheOldPeriod() async throws {
         let date = TestFixtures.date
         let calendar = TestFixtures.calendar

@@ -17,7 +17,7 @@ struct FinancialAssistant: Sendable {
                 throw AssistantError.unsupportedQuestion
             }
         }
-        if query.kind == .merchant {
+        if query.kind == .merchant || (query.kind == .comparison && query.merchant != nil) {
             guard let supplied = query.merchant else { throw AssistantError.unsupportedQuestion }
             resolved.merchant = try merchant(named: supplied, in: snapshot)
         } else {
@@ -32,38 +32,25 @@ struct FinancialAssistant: Sendable {
         let interval = try resolved.period.interval(on: date, calendar: calendar)
         let transactions = snapshot.transactions.filter(resolved.includes)
         try Task.checkCancellation()
-        if query.period == .previousThreeFullMonths {
-            guard query.kind != .comparison else { throw AssistantError.unsupportedQuestion }
-            let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
-            try Task.checkCancellation()
-            return AssistantAnswer(query: resolved, interval: interval, totals: summaries.map(\.netSpending),
-                                   comparison: nil, categoryChanges: [])
-        }
-        let service = SpendingAnalyticsService()
-        let report = try service.analyze(transactions, date: interval.start, calendar: calendar)
-        var changes: [CategorySpendingChange] = []
         if query.kind == .comparison {
-            let previousRows = transactions.filter { $0.date >= report.previousMonth && $0.date < report.month }
-            let previous = try service.analyze(previousRows, date: report.previousMonth, calendar: calendar)
-            for currency in report.currencies {
-                try Task.checkCancellation()
-                let old = previous.currencies.first { $0.currency == currency.currency }
-                for category in Category.allCases {
-                    let current = currency.categories.first { $0.group == .category(category) }?.netSpending ?? .zero(currency.currency)
-                    let prior = old?.categories.first { $0.group == .category(category) }?.netSpending ?? .zero(currency.currency)
-                    let change = try current.subtracting(prior)
-                    if change.amount != 0 { changes.append(CategorySpendingChange(category: category, change: change)) }
-                }
-            }
-            changes.sort {
-                if $0.change.currency != $1.change.currency { return $0.change.currency.code < $1.change.currency.code }
-                if $0.change.amount != $1.change.amount { return $0.change.amount > $1.change.amount }
-                return $0.category.rawValue < $1.category.rawValue
-            }
+            let period: AssistantQuery.Period = query.period == .previousThreeFullMonths ? .previousThreeFullMonths : .lastMonth
+            let previous = try period.interval(on: interval.start, calendar: calendar)
+            let comparison = try AssistantComparison(transactions: transactions, interval: interval,
+                                                     previous: previous, period: query.period)
+            try Task.checkCancellation()
+            return AssistantAnswer(query: resolved, interval: interval, totals: comparison.currencies.map(\.current),
+                                   comparison: comparison)
+        }
+        let totals: [Money]
+        if query.period == .previousThreeFullMonths {
+            let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
+            totals = summaries.map(\.netSpending)
+        } else {
+            let report = try SpendingAnalyticsService().analyze(transactions, date: interval.start, calendar: calendar)
+            totals = report.currencies.map(\.current)
         }
         try Task.checkCancellation()
-        return AssistantAnswer(query: resolved, interval: interval, totals: report.currencies.map(\.current),
-                               comparison: query.kind == .comparison ? report : nil, categoryChanges: changes)
+        return AssistantAnswer(query: resolved, interval: interval, totals: totals, comparison: nil)
     }
 
     private func merchant(named supplied: String, in snapshot: FinanceSnapshot) throws -> String {

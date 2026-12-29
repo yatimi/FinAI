@@ -136,7 +136,9 @@ Open **Home → Assistant** to inspect spending this month or last month, compar
 
 On `develop` for 0.4.0, try **How much did I spend in the previous three full months?** In December this covers September 1 through November 30. Choose **Filter by merchant → REWE**, then **View transactions** for a currency. With demo data only two of those three completed months contain records. Totals reflect saved transactions and may be incomplete.
 
-You can also return to the question field and type “And at REWE?” or “Show transactions”. With multiple currencies or a comparison, choose the total to inspect. Switching periods keeps the current filters. **Without rent…** excludes every expense and refund at the saved merchant you select, including unrelated payments there. You can remove this exclusion. Comparisons are limited to individual months.
+You can also return to the question field and type “And at REWE?” or “Show transactions”. With multiple currencies or a comparison, choose the total to inspect. Switching periods keeps the current filters. **Without rent…** excludes every expense and refund at the saved merchant you select, including unrelated payments there. You can remove this exclusion.
+
+Choose **Compare with the preceding three months** from a three-month answer to see what changed by category. In December, this compares September–November with June–August. Filters apply to both ranges. Open either total to see the records behind it. If one range has no matching records for a currency, as in the demo, the assistant flags the missing history and omits the change for that currency. Percentage changes require a positive baseline.
 
 Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Other free-text interpretation uses Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates expenses minus refunds separately in each currency. Income, transfers, adjustments and unknown transactions are excluded.
 

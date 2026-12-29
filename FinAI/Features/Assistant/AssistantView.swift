@@ -107,24 +107,26 @@ struct AssistantView: View {
                         store.send(.followUp(answer.query.period == .thisMonth ? .lastMonth : .thisMonth))
                     }
                     .accessibilityIdentifier(AccessibilityID.assistantFollowUpPeriod)
-                    if answer.query.kind != .comparison {
-                        if answer.query.period == .previousThreeFullMonths {
-                            Button(.assistantFollowUpLastMonth) { store.send(.followUp(.lastMonth)) }
-                        } else {
-                            Button(.assistantFollowUpThreeMonths) { store.send(.followUp(.previousThreeFullMonths)) }
+                    if answer.query.period == .previousThreeFullMonths {
+                        if answer.comparison == nil {
+                            Button(.assistantComparePeriods) { store.send(.comparePeriods) }
+                                .accessibilityIdentifier(AccessibilityID.assistantComparePeriods)
                         }
-                        let options = merchants.filter { $0 != answer.query.excludedMerchant }
-                        if !options.isEmpty {
-                            DisclosureGroup(isExpanded: $isMerchantListExpanded) {
-                                ForEach(options, id: \.self) { merchant in
-                                    Button(merchant) {
-                                        isMerchantListExpanded = false
-                                        store.send(.merchantChosen(merchant))
-                                    }
+                        Button(.assistantFollowUpLastMonth) { store.send(.followUp(.lastMonth)) }
+                    } else {
+                        Button(.assistantFollowUpThreeMonths) { store.send(.followUp(.previousThreeFullMonths)) }
+                    }
+                    let options = merchants.filter { $0 != answer.query.excludedMerchant }
+                    if !options.isEmpty {
+                        DisclosureGroup(isExpanded: $isMerchantListExpanded) {
+                            ForEach(options, id: \.self) { merchant in
+                                Button(merchant) {
+                                    isMerchantListExpanded = false
+                                    store.send(.merchantChosen(merchant))
                                 }
-                            } label: { Text(.assistantChooseMerchant) }
-                            .accessibilityIdentifier(AccessibilityID.assistantChooseMerchant)
-                        }
+                            }
+                        } label: { Text(.assistantChooseMerchant) }
+                        .accessibilityIdentifier(AccessibilityID.assistantChooseMerchant)
                     }
                     if !merchants.isEmpty {
                         Button(.assistantWithoutRent) { store.send(.withoutRentTapped) }
