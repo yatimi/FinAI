@@ -9,6 +9,36 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testThreeFullMonthsAtMerchantShowsMatchingRows() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantThreeMonths]
+        reveal(question, in: app)
+        question.tap()
+        let scope = app.staticTexts[AccessibilityID.assistantAnswerMonth]
+        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        let dates = scope.label
+        let merchant = app.buttons[AccessibilityID.assistantChooseMerchant]
+        reveal(merchant, in: app, upward: false)
+        merchant.tap()
+        let rewe = app.buttons.matching(NSPredicate(format: "label == %@", "REWE")).firstMatch
+        reveal(rewe, in: app)
+        rewe.tap()
+        let total = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "216.58")).firstMatch
+        reveal(total, in: app)
+        reveal(scope, in: app, upward: false)
+        XCTAssertEqual(scope.label, dates)
+        let transactions = app.buttons["\(AccessibilityID.assistantCurrentTransactions)-EUR"]
+        reveal(transactions, in: app)
+        transactions.tap()
+        let list = app.collectionViews[AccessibilityID.assistantTransactions]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        XCTAssertTrue(list.staticTexts[dates].exists)
+        XCTAssertEqual(list.buttons.count, 4)
+        XCTAssertEqual(list.buttons.matching(NSPredicate(format: "label CONTAINS %@", "REWE")).count, 4)
+    }
+
+    @MainActor
     func testCategoryRentExclusionAndMonthFollowUpKeepMatchingTransactions() {
         continueAfterFailure = false
         let app = launch()

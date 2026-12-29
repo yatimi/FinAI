@@ -11,6 +11,7 @@ import SwiftUI
 struct AssistantView: View {
     @Bindable var store: StoreOf<AssistantFeature>
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isMerchantListExpanded = false
 
     var body: some View {
         NavigationStack {
@@ -20,19 +21,24 @@ struct AssistantView: View {
                     Text(.assistantPrivacyExplanation).font(.footnote).foregroundStyle(.secondary)
                 }
                 Section(.assistantSuggestedQuestions) {
+                    let merchants = store.merchants
                     Button(.assistantThisMonthQuestion) { store.send(.suggested(AssistantQuery(kind: .spending))) }
                         .accessibilityIdentifier(AccessibilityID.assistantThisMonth)
                     Button(.assistantLastMonthQuestion) { store.send(.suggested(AssistantQuery(kind: .spending, period: .lastMonth))) }
                     Button(.assistantCompareQuestion) { store.send(.suggested(AssistantQuery(kind: .comparison))) }
                         .accessibilityIdentifier(AccessibilityID.assistantCompare)
+                    Button(.assistantThreeMonthsQuestion) {
+                        store.send(.suggested(AssistantQuery(kind: .spending, period: .previousThreeFullMonths)))
+                    }
+                    .accessibilityIdentifier(AccessibilityID.assistantThreeMonths)
                     DisclosureGroup {
                         ForEach(AssistantCategoryVocabulary.categories, id: \.self) { category in
                             Button(category.title) { store.send(.suggested(AssistantQuery(kind: .spending, category: category))) }
                         }
                     } label: { Text(.assistantCategoryQuestion) }
-                    if !store.merchants.isEmpty {
+                    if !merchants.isEmpty {
                         Menu {
-                            ForEach(store.merchants, id: \.self) { merchant in
+                            ForEach(merchants, id: \.self) { merchant in
                                 Button(merchant) { store.send(.suggested(AssistantQuery(kind: .merchant, merchant: merchant))) }
                             }
                         } label: { Text(.assistantMerchantQuestion) }
@@ -95,20 +101,40 @@ struct AssistantView: View {
         List {
             if let answer = store.answer {
                 Section(.assistantFollowUp) {
+                    let merchants = store.merchants
                     Text(.assistantFollowUpExplanation).font(.footnote).foregroundStyle(.secondary)
                     Button(answer.query.period == .thisMonth ? .assistantFollowUpLastMonth : .assistantFollowUpThisMonth) {
                         store.send(.followUp(answer.query.period == .thisMonth ? .lastMonth : .thisMonth))
                     }
                     .accessibilityIdentifier(AccessibilityID.assistantFollowUpPeriod)
-                    if !store.merchants.isEmpty {
+                    if answer.query.kind != .comparison {
+                        if answer.query.period == .previousThreeFullMonths {
+                            Button(.assistantFollowUpLastMonth) { store.send(.followUp(.lastMonth)) }
+                        } else {
+                            Button(.assistantFollowUpThreeMonths) { store.send(.followUp(.previousThreeFullMonths)) }
+                        }
+                        let options = merchants.filter { $0 != answer.query.excludedMerchant }
+                        if !options.isEmpty {
+                            DisclosureGroup(isExpanded: $isMerchantListExpanded) {
+                                ForEach(options, id: \.self) { merchant in
+                                    Button(merchant) {
+                                        isMerchantListExpanded = false
+                                        store.send(.merchantChosen(merchant))
+                                    }
+                                }
+                            } label: { Text(.assistantChooseMerchant) }
+                            .accessibilityIdentifier(AccessibilityID.assistantChooseMerchant)
+                        }
+                    }
+                    if !merchants.isEmpty {
                         Button(.assistantWithoutRent) { store.send(.withoutRentTapped) }
                     }
                     if answer.query.excludedMerchant != nil {
                         Button(.assistantRemoveExclusion) { store.send(.removeExclusionTapped) }
                     }
                 }
-                AssistantAnswerView(answer: answer) { month, currency in
-                    store.send(.showTransactions(month, currency))
+                AssistantAnswerView(answer: answer) { start, currency in
+                    store.send(.showTransactions(start, currency))
                 }
             }
             if store.isLoading {

@@ -15,15 +15,15 @@ struct AssistantTransactionsView: View {
         List {
             if let drilldown = store.drilldown {
                 Section {
-                    Text(drilldown.month, format: .dateTime.month(.wide).year())
+                    AssistantPeriodLabel(interval: drilldown.interval, period: drilldown.query.period)
                     Text(verbatim: drilldown.currency.code)
-                    if case let .merchant(merchant) = drilldown.group { Text(verbatim: merchant) }
-                    if case let .category(category) = drilldown.group { Text(category.title) }
-                    if let excluded = drilldown.excludedMerchant {
+                    if let merchant = drilldown.query.merchant { Text(verbatim: merchant) }
+                    if let category = drilldown.query.category { Text(category.title) }
+                    if let excluded = drilldown.query.excludedMerchant {
                         Text(.assistantExcludedMerchant)
                         Text(verbatim: excluded)
                     }
-                    Text(.spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
+                    Text(drilldown.query.period == .previousThreeFullMonths ? .assistantRangeExplanation : .spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if store.drilldownTransactions.isEmpty {

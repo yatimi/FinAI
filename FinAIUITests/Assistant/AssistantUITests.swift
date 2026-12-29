@@ -76,7 +76,8 @@ final class AssistantUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         app.navigationBars.buttons["Clear"].tap()
-        XCTAssertFalse(changes.exists)
+        XCTAssertTrue(app.buttons[AccessibilityID.assistantThisMonth].waitForExistence(timeout: 10))
+        XCTAssertTrue(changes.waitForNonExistence(timeout: 5))
     }
 
     @MainActor

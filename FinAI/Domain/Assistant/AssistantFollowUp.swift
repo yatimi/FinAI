@@ -7,13 +7,23 @@
 
 import Foundation
 
-/// Only complete, explicit period refinements inherit the last successful query.
+/// Only explicit refinements inherit the last successful query.
 struct AssistantFollowUp: Sendable {
     func resolve(_ question: String, previous: AssistantQuery?) throws -> AssistantQuery? {
-        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        let original = question.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "?.!"))
-            .lowercased()
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let text = original.lowercased()
+        for prefix in ["and at ", "what about at ", "а в ", "а у "] where text.hasPrefix(prefix) {
+            guard let previous else { throw AssistantError.unsupportedQuestion }
+            return try applying(merchant: String(original.dropFirst(prefix.count)), to: previous)
+        }
+        if AssistantPeriodQuestion.phrases.contains(where: {
+            text == "and the " + $0 || text == "and over the " + $0 || text == "а за " + $0
+        }) {
+            guard let previous, previous.kind != .comparison else { throw AssistantError.unsupportedQuestion }
+            return applying(.previousThreeFullMonths, to: previous)
+        }
         let period: AssistantQuery.Period
         switch text {
         case "and last month", "what about last month", "а за прошлый месяц", "а за минулий місяць":
@@ -25,6 +35,22 @@ struct AssistantFollowUp: Sendable {
         }
         guard let previous else { throw AssistantError.unsupportedQuestion }
         return applying(period, to: previous)
+    }
+
+    func applying(merchant: String, to previous: AssistantQuery) throws -> AssistantQuery {
+        guard previous.kind != .comparison, !merchant.isEmpty, merchant != previous.excludedMerchant else {
+            throw AssistantError.unsupportedQuestion
+        }
+        var query = previous
+        query.kind = .merchant
+        query.merchant = merchant
+        return query
+    }
+
+    func requestsTransactions(_ question: String) -> Bool {
+        ["show transactions", "show the transactions", "show these transactions",
+         "покажи операції", "покажи ці операції", "покажи операции", "покажи эти операции"]
+            .contains(AssistantCategoryVocabulary.normalized(question))
     }
 
     func isRentRefinement(_ question: String) -> Bool {

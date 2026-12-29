@@ -23,15 +23,15 @@ struct AssistantScopeTests {
         let snapshot = FinanceSnapshot(accounts: [], transactions: rows)
         let spending = try FinancialAssistant().answer(.init(kind: .spending, excludedMerchant: "Landlord"),
                                                        snapshot: snapshot, date: date, calendar: calendar)
-        #expect(spending.report.currencies.first { $0.currency == .eur }?.current.amount == 50)
+        #expect(spending.totals.first { $0.currency == .eur }?.amount == 50)
         #expect(spending.query.excludedMerchant == "Landlord")
         let query = AssistantQuery(kind: .spending, category: .groceries, excludedMerchant: "Landlord")
         let answer = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
-        #expect(answer.report.currencies.first { $0.currency == .eur }?.current.amount == 25)
-        #expect(answer.report.currencies.first { $0.currency == .usd }?.current.amount == 10)
-        let drilldown = SpendingDrilldown(month: answer.report.month, currency: .eur, group: .category(.groceries), excludedMerchant: "Landlord")
-        #expect(Set(drilldown.transactions(in: snapshot, calendar: calendar).map(\.id)) == Set([groceries.id, refund.id]))
-        let housing = SpendingDrilldown(month: answer.report.month, currency: .eur, group: .category(.housing), excludedMerchant: "Landlord")
+        #expect(answer.totals.first { $0.currency == .eur }?.amount == 25)
+        #expect(answer.totals.first { $0.currency == .usd }?.amount == 10)
+        let drilldown = try #require(answer.drilldown(start: answer.interval.start, currency: .eur))
+        #expect(Set(drilldown.transactions(in: snapshot).map(\.id)) == Set([groceries.id, refund.id]))
+        let housing = SpendingDrilldown(month: answer.interval.start, currency: .eur, group: .category(.housing), excludedMerchant: "Landlord")
         #expect(housing.transactions(in: snapshot, calendar: calendar) == [utilities])
         #expect(snapshot.transactions == rows)
     }
@@ -44,9 +44,12 @@ struct AssistantScopeTests {
         let snapshot = FinanceSnapshot(accounts: [], transactions: rows)
         let query = AssistantQuery(kind: .comparison, category: .groceries, excludedMerchant: "Landlord")
         let answer = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
-        let total = try #require(answer.report.currencies.first)
+        let total = try #require(answer.comparison?.currencies.first)
         #expect(total.current.amount == 50)
         #expect(total.previous.amount == 20)
+        let priorStart = try #require(answer.comparison?.previousMonth)
+        #expect(answer.drilldown(start: priorStart, currency: .eur)?.transactions(in: snapshot) == [rows[3]])
+        #expect(answer.drilldown(start: answer.interval.start, currency: .eur)?.transactions(in: snapshot) == [rows[2]])
         #expect(total.change.amount == 30)
         #expect(answer.categoryChanges.map(\.category) == [.groceries])
         let reconciled = try answer.categoryChanges.reduce(Money.zero(.eur)) { try $0.adding($1.change) }
@@ -69,7 +72,8 @@ struct AssistantScopeTests {
             try FinancialAssistant().answer(.init(kind: .spending, category: .income), snapshot: snapshot, date: date, calendar: calendar)
         }
         #expect(throws: AssistantError.unsupportedQuestion) {
-            try FinancialAssistant().answer(.init(kind: .merchant, merchant: "Landlord", category: .housing), snapshot: snapshot, date: date, calendar: calendar)
+            try FinancialAssistant().answer(.init(kind: .merchant, merchant: "Landlord", excludedMerchant: "Landlord"),
+                                            snapshot: snapshot, date: date, calendar: calendar)
         }
     }
 

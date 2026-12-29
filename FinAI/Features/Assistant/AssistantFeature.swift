@@ -26,13 +26,13 @@ struct AssistantFeature {
         var isRentMerchantSelectionPresented = false
         var isAnswerPresented = false
         var failure: AssistantError?
-        var drilldown: SpendingDrilldown?
+        var drilldown: AssistantAnswer.Drilldown?
         var isDrilldownPresented = false
         @Presents var detail: TransactionDetailFeature.State?
 
         var isLoading: Bool { requestID != nil }
         var merchants: [String] { Set(snapshot.transactions.map(\.merchant).filter { !$0.isEmpty }).sorted() }
-        var drilldownTransactions: [Transaction] { drilldown?.transactions(in: snapshot, calendar: calendar) ?? [] }
+        var drilldownTransactions: [Transaction] { drilldown?.transactions(in: snapshot) ?? [] }
     }
 
     enum Action: BindableAction, Equatable {
@@ -40,6 +40,7 @@ struct AssistantFeature {
         case task, askTapped, cancelTapped, clearTapped, closeTapped
         case suggested(AssistantQuery)
         case followUp(AssistantQuery.Period)
+        case merchantChosen(String)
         case withoutRentTapped, rentSelectionCancelled, removeExclusionTapped
         case rentMerchantChosen(String)
         case response(UUID, Result<AssistantAnswer, AssistantError>)
@@ -76,11 +77,25 @@ struct AssistantFeature {
                 do {
                     let previous = state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month)
                         ? state.previousQuery : nil
+                    if AssistantFollowUp().requestsTransactions(question) {
+                        guard let previous, let answer = state.answer, answer.query == previous, !state.isLoading else {
+                            throw AssistantError.unsupportedQuestion
+                        }
+                        state.question = ""
+                        state.failure = nil
+                        state.isAnswerPresented = true
+                        // With multiple currencies or a comparison, let the user pick a total.
+                        if answer.comparison == nil, answer.totals.count == 1, let total = answer.totals.first {
+                            return .send(.showTransactions(answer.interval.start, total.currency))
+                        }
+                        return .none
+                    }
                     if AssistantFollowUp().isRentRefinement(question) {
                         guard let previous, !state.isLoading else { throw AssistantError.unsupportedQuestion }
                         return chooseRentMerchant(&state, query: previous)
                     }
                     let query = try AssistantFollowUp().resolve(question, previous: previous)
+                        ?? AssistantPeriodQuestion().resolve(question)
                         ?? AssistantCategoryQuestion().resolve(question)
                     return start(&state, query: query, question: question)
                 } catch {
@@ -105,6 +120,11 @@ struct AssistantFeature {
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 query.excludedMerchant = nil
                 return start(&state, query: query, question: "", preservingPresentation: true)
+            case let .merchantChosen(merchant):
+                guard !state.isLoading, let previous = state.previousQuery, state.merchants.contains(merchant),
+                      state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month),
+                      let query = try? AssistantFollowUp().applying(merchant: merchant, to: previous) else { return .none }
+                return start(&state, query: query, question: "", preservingPresentation: true)
             case let .followUp(period):
                 guard !state.isLoading, let previous = state.previousQuery,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
@@ -118,6 +138,9 @@ struct AssistantFeature {
                 return start(&state, query: query, question: "")
             case let .response(id, result):
                 guard state.requestID == id else { return .none }
+                guard state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
+                    return .send(.contextUpdated(state.snapshot, now, state.calendar))
+                }
                 state.requestID = nil
                 switch result {
                 case let .success(answer):
@@ -162,14 +185,10 @@ struct AssistantFeature {
                 state.drilldown = nil
                 state.isDrilldownPresented = false
                 return .cancel(id: CancelID.question)
-            case let .showTransactions(month, currency):
-                guard let answer = state.answer,
-                      month == answer.report.month || (answer.query.kind == .comparison && month == answer.report.previousMonth),
-                      answer.report.currencies.contains(where: { $0.currency == currency }) else { return .none }
-                state.drilldown = SpendingDrilldown(month: month, currency: currency,
-                                                  group: answer.query.category.map { .category($0) }
-                                                    ?? answer.query.merchant.map { .merchant($0) },
-                                                  excludedMerchant: answer.query.excludedMerchant)
+            case let .showTransactions(start, currency):
+                guard let drilldown = state.answer?.drilldown(start: start, currency: currency),
+                      state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
+                state.drilldown = drilldown
                 state.isDrilldownPresented = true
                 return .none
             case let .transactionTapped(id):

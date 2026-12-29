@@ -13,11 +13,11 @@ struct GeneratedAssistantQuery: Sendable {
     @Generable
     enum Operation: Sendable { case spending, comparison, merchant, unsupported }
     @Generable
-    enum Period: Sendable { case thisMonth, lastMonth, unsupported }
+    enum Period: Sendable { case thisMonth, lastMonth, previousThreeFullMonths, unsupported }
 
     @Guide(description: "Use unsupported unless the entire question is supported. No partial answers.")
     var operation: Operation
-    @Guide(description: "Only this month or last month. An omitted period means this month. Other periods are unsupported.")
+    @Guide(description: "This month, last month or the previous three explicitly full calendar months. An omitted period means this month. Other periods are unsupported.")
     var period: Period
     @Guide(description: "Exact merchant name from the question for merchant spending only, otherwise an empty string.")
     var merchant: String
@@ -64,7 +64,14 @@ struct GeneratedAssistantQuery: Sendable {
         guard matchesScope(scope, merchant: name, category: resolvedCategory) else {
             throw AssistantError.unsupportedQuestion
         }
-        return AssistantQuery(kind: kind, period: period == .thisMonth ? .thisMonth : .lastMonth,
+        let selected: AssistantQuery.Period
+        switch period {
+        case .thisMonth: selected = .thisMonth
+        case .lastMonth: selected = .lastMonth
+        case .previousThreeFullMonths: selected = .previousThreeFullMonths
+        case .unsupported: throw AssistantError.unsupportedQuestion
+        }
+        return AssistantQuery(kind: kind, period: selected,
                               merchant: name.isEmpty ? nil : name, category: resolvedCategory)
     }
 
@@ -129,7 +136,21 @@ struct GeneratedAssistantQuery: Sendable {
         var requested: [Period] = []
         var scope: [String] = []
         var words = tokens[...]
-        while let token = words.popFirst() {
+        let phrases = AssistantPeriodQuestion.phrases.map(Self.words)
+        while let token = words.first {
+            if let phrase = phrases.first(where: { words.starts(with: $0) }) {
+                guard operation != .comparison else { throw AssistantError.unsupportedQuestion }
+                // Keep the period preposition out of the merchant name.
+                let prepositions = ["over", "in", "for", "за"]
+                let suffixLength = scope.last == "the" ? 2 : 1
+                if scope.count >= suffixLength, prepositions.contains(scope[scope.count - suffixLength]) {
+                    scope.removeLast(suffixLength)
+                }
+                requested.append(.previousThreeFullMonths)
+                words.removeFirst(phrase.count)
+                continue
+            }
+            words.removeFirst()
             if current.contains(token) || previous.contains(token) {
                 if words.first == "calendar" { words.removeFirst() }
                 guard let month = words.popFirst(), months.contains(month) else {

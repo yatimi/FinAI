@@ -26,6 +26,8 @@ enum AccessibilityID {
     static let assistantAnswerMonth = "assistant-answer-month"
     static let openAssistant = "openAssistant"
     static let assistantThisMonth = "assistantThisMonth"
+    static let assistantThreeMonths = "assistantThreeMonths"
+    static let assistantChooseMerchant = "assistantChooseMerchant"
     static let assistantCompare = "assistantCompare"
     static let assistantQuestion = "assistantQuestion"
     static let assistantAsk = "assistantAsk"

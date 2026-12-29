@@ -13,7 +13,7 @@ struct FinancialAssistant: Sendable {
         try Task.checkCancellation()
         var resolved = query
         if let category = query.category {
-            guard query.kind != .merchant, AssistantCategoryVocabulary.categories.contains(category) else {
+            guard AssistantCategoryVocabulary.categories.contains(category) else {
                 throw AssistantError.unsupportedQuestion
             }
         }
@@ -26,17 +26,21 @@ struct FinancialAssistant: Sendable {
         if let excluded = query.excludedMerchant {
             resolved.excludedMerchant = try merchant(named: excluded, in: snapshot)
         }
-        let transactions = snapshot.transactions.filter { row in
-            (resolved.merchant == nil || row.merchant == resolved.merchant)
-                && (resolved.category == nil || row.category == resolved.category)
-                && (resolved.excludedMerchant == nil || row.merchant != resolved.excludedMerchant)
+        guard resolved.merchant == nil || resolved.merchant != resolved.excludedMerchant else {
+            throw AssistantError.unsupportedQuestion
         }
-        guard let currentMonth = calendar.dateInterval(of: .month, for: date),
-              let selectedDate = calendar.date(byAdding: .month, value: query.period == .thisMonth ? 0 : -1, to: currentMonth.start) else {
-            throw AssistantError.calculationFailed
+        let interval = try resolved.period.interval(on: date, calendar: calendar)
+        let transactions = snapshot.transactions.filter(resolved.includes)
+        try Task.checkCancellation()
+        if query.period == .previousThreeFullMonths {
+            guard query.kind != .comparison else { throw AssistantError.unsupportedQuestion }
+            let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
+            try Task.checkCancellation()
+            return AssistantAnswer(query: resolved, interval: interval, totals: summaries.map(\.netSpending),
+                                   comparison: nil, categoryChanges: [])
         }
         let service = SpendingAnalyticsService()
-        let report = try service.analyze(transactions, date: selectedDate, calendar: calendar)
+        let report = try service.analyze(transactions, date: interval.start, calendar: calendar)
         var changes: [CategorySpendingChange] = []
         if query.kind == .comparison {
             let previousRows = transactions.filter { $0.date >= report.previousMonth && $0.date < report.month }
@@ -58,7 +62,8 @@ struct FinancialAssistant: Sendable {
             }
         }
         try Task.checkCancellation()
-        return AssistantAnswer(query: resolved, report: report, categoryChanges: changes)
+        return AssistantAnswer(query: resolved, interval: interval, totals: report.currencies.map(\.current),
+                               comparison: query.kind == .comparison ? report : nil, categoryChanges: changes)
     }
 
     private func merchant(named supplied: String, in snapshot: FinanceSnapshot) throws -> String {
