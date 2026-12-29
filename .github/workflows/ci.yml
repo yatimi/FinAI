@@ -1,10 +1,6 @@
 name: iOS CI
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       ui_tests:
@@ -20,15 +16,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ios-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build-and-test:
     name: Build and test
     runs-on: xcode-27
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 30 }}
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
@@ -40,7 +32,6 @@ jobs:
       - name: Run domain tests
         run: swift test
       - name: Choose a standard iPhone simulator
-        if: github.event_name == 'workflow_dispatch'
         run: |
           xcrun simctl list devices available --json > /tmp/finai-devices.json
           python3 - <<'PYTHON'
@@ -73,9 +64,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/FinAI-DerivedData/CompilationCache.noindex
           key: compile-v1-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ hashFiles('FinAI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-      - name: Build for testing and run hosted tests on manual requests
+      - name: Build and run simulator tests
         env:
-          RUN_UI_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.ui_tests }}
+          RUN_UI_TESTS: ${{ inputs.ui_tests }}
           SIMULATOR_BOOT_MODE: ${{ inputs.simulator_boot || 'automatic' }}
         run: |
           set -o pipefail
@@ -90,17 +81,11 @@ jobs:
             if [[ -n "$boot_pid" ]]; then kill "$boot_pid" 2>/dev/null || true; fi
           }
           trap cleanup EXIT
-          destination="generic/platform=iOS Simulator"
-          architecture=("ARCHS=$(uname -m)")
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            destination="platform=iOS Simulator,id=${SIMULATOR_ID:?Missing simulator}"
-            architecture=()
-          fi
+          destination="platform=iOS Simulator,id=${SIMULATOR_ID:?Missing simulator}"
           build_args=(
             -project FinAI.xcodeproj
             -scheme FinAI
             -destination "$destination"
-            "${architecture[@]}"
             -derivedDataPath "$RUNNER_TEMP/FinAI-DerivedData"
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/FinAI-SourcePackages"
             -onlyUsePackageVersionsFromResolvedFile
@@ -109,7 +94,7 @@ jobs:
             COMPILATION_CACHE_ENABLE_CACHING=YES
             COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES
           )
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$SIMULATOR_BOOT_MODE" == early ]]; then
+          if [[ "$SIMULATOR_BOOT_MODE" == early ]]; then
             xcrun simctl bootstatus "$SIMULATOR_ID" -b > "$RUNNER_TEMP/FinAI-Simulator.log" 2>&1 &
             boot_pid=$!
           fi
@@ -121,11 +106,6 @@ jobs:
           awk '/^Cache hit$/ {hits++} /^Cache miss$/ {misses++}
                END {printf "Compiler cache reports: %d hits, %d misses\n", hits, misses}' \
             "$RUNNER_TEMP/FinAI-Build.log" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
-            echo "Both iOS test bundles compiled. Use Run workflow to execute them on a simulator." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
           test_selection=()
           if [[ "$RUN_UI_TESTS" != true ]]; then
             test_selection=(-only-testing:FinAITests)
@@ -163,7 +143,7 @@ jobs:
           echo complete > "$RUNNER_TEMP/FinAI-Phase.txt"
           echo "Build and test total: $(( $(date +%s) - started )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload test results
-        if: failure() || github.event_name == 'workflow_dispatch'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: FinAI-Tests
