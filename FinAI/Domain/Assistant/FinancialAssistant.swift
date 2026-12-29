@@ -11,6 +11,11 @@ import Foundation
 struct FinancialAssistant: Sendable {
     func answer(_ query: AssistantQuery, snapshot: FinanceSnapshot, date: Date, calendar: Calendar) throws -> AssistantAnswer {
         try Task.checkCancellation()
+        if !query.kind.isSpending {
+            guard query.merchant == nil, query.category == nil, query.excludedMerchant == nil else {
+                throw AssistantError.unsupportedQuestion
+            }
+        }
         var resolved = query
         if let category = query.category {
             guard AssistantCategoryVocabulary.categories.contains(category) else {
@@ -38,19 +43,22 @@ struct FinancialAssistant: Sendable {
             let comparison = try AssistantComparison(transactions: transactions, interval: interval,
                                                      previous: previous, period: query.period)
             try Task.checkCancellation()
-            return AssistantAnswer(query: resolved, interval: interval, totals: comparison.currencies.map(\.current),
-                                   comparison: comparison)
+            return AssistantAnswer(query: resolved, interval: interval, result: .comparison(comparison))
         }
-        let totals: [Money]
-        if query.period == .previousThreeFullMonths {
-            let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
-            totals = summaries.map(\.netSpending)
-        } else {
+        let result: AssistantAnswer.Result
+        if query.kind.isSpending && query.period != .previousThreeFullMonths {
             let report = try SpendingAnalyticsService().analyze(transactions, date: interval.start, calendar: calendar)
-            totals = report.currencies.map(\.current)
+            result = .totals(report.currencies.map(\.current))
+        } else {
+            let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
+            switch query.kind {
+            case .income: result = .totals(summaries.map(\.income))
+            case .cashFlow: result = .cashFlow(summaries)
+            case .spending, .merchant, .comparison: result = .totals(summaries.map(\.netSpending))
+            }
         }
         try Task.checkCancellation()
-        return AssistantAnswer(query: resolved, interval: interval, totals: totals, comparison: nil)
+        return AssistantAnswer(query: resolved, interval: interval, result: result)
     }
 
     private func merchant(named supplied: String, in snapshot: FinanceSnapshot) throws -> String {

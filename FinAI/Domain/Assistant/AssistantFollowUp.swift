@@ -14,9 +14,13 @@ struct AssistantFollowUp: Sendable {
             .trimmingCharacters(in: CharacterSet(charactersIn: "?.!"))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let text = original.lowercased()
+        if let kind = AssistantFlowQuestion().followUp(text) {
+            guard let previous, !previous.kind.isSpending else { throw AssistantError.unsupportedQuestion }
+            return AssistantQuery(kind: kind, period: previous.period)
+        }
         if ["compare with the preceding three months", "порівняй із попередніми трьома місяцями",
             "сравни с предыдущими тремя месяцами"].contains(text) {
-            guard var query = previous, query.period == .previousThreeFullMonths else {
+            guard var query = previous, query.kind.isSpending, query.period == .previousThreeFullMonths else {
                 throw AssistantError.unsupportedQuestion
             }
             query.kind = .comparison
@@ -46,7 +50,7 @@ struct AssistantFollowUp: Sendable {
     }
 
     func applying(merchant: String, to previous: AssistantQuery) throws -> AssistantQuery {
-        guard !merchant.isEmpty, merchant != previous.excludedMerchant else {
+        guard previous.kind.isSpending, !merchant.isEmpty, merchant != previous.excludedMerchant else {
             throw AssistantError.unsupportedQuestion
         }
         var query = previous

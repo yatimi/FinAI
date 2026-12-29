@@ -10,8 +10,27 @@ import Foundation
 struct AssistantAnswer: Equatable, Sendable {
     let query: AssistantQuery
     let interval: DateInterval
-    let totals: [Money]
-    let comparison: AssistantComparison?
+    let result: Result
+
+    enum Result: Equatable, Sendable {
+        case totals([Money])
+        case comparison(AssistantComparison)
+        case cashFlow([CurrencySummary])
+    }
+
+    var totals: [Money] {
+        switch result {
+        case let .totals(values): values
+        case let .comparison(report): report.currencies.map(\.current)
+        case let .cashFlow(summaries): summaries.map(\.netFlow)
+        }
+    }
+
+    var comparison: AssistantComparison? {
+        guard case let .comparison(report) = result else { return nil }
+        return report
+    }
+
     var categoryChanges: [CategorySpendingChange] { comparison?.categoryChanges ?? [] }
 
     struct Drilldown: Equatable, Sendable {

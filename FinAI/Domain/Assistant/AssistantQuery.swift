@@ -8,7 +8,17 @@
 import Foundation
 
 struct AssistantQuery: Equatable, Sendable {
-    enum Kind: Sendable { case spending, comparison, merchant }
+    enum Kind: Sendable {
+        case spending, comparison, merchant, income, cashFlow
+
+        var isSpending: Bool {
+            switch self {
+            case .spending, .comparison, .merchant: true
+            case .income, .cashFlow: false
+            }
+        }
+    }
+
     enum Period: Sendable {
         case thisMonth, lastMonth, previousThreeFullMonths
 
@@ -33,9 +43,14 @@ struct AssistantQuery: Equatable, Sendable {
     var excludedMerchant: String?
 
     func includes(_ row: Transaction) -> Bool {
-        (row.kind == .expense || row.kind == .refund)
-            && (merchant == nil || row.merchant == merchant)
-            && (category == nil || row.category == category)
-            && row.merchant != excludedMerchant
+        switch kind {
+        case .income: return row.kind == .income
+        case .cashFlow: return row.kind == .income || row.kind == .expense || row.kind == .refund
+        case .spending, .comparison, .merchant:
+            return (row.kind == .expense || row.kind == .refund)
+                && (merchant == nil || row.merchant == merchant)
+                && (category == nil || row.category == category)
+                && row.merchant != excludedMerchant
+        }
     }
 }

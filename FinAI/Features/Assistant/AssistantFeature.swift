@@ -41,7 +41,7 @@ struct AssistantFeature {
         case suggested(AssistantQuery)
         case followUp(AssistantQuery.Period)
         case merchantChosen(String)
-        case comparePeriods
+        case comparePeriods, switchFlowMetric
         case withoutRentTapped, rentSelectionCancelled, removeExclusionTapped
         case rentMerchantChosen(String)
         case response(UUID, Result<AssistantAnswer, AssistantError>)
@@ -92,11 +92,12 @@ struct AssistantFeature {
                         return .none
                     }
                     if AssistantFollowUp().isRentRefinement(question) {
-                        guard let previous, !state.isLoading else { throw AssistantError.unsupportedQuestion }
+                        guard let previous, previous.kind.isSpending, !state.isLoading else { throw AssistantError.unsupportedQuestion }
                         return chooseRentMerchant(&state, query: previous)
                     }
                     let query = try AssistantFollowUp().resolve(question, previous: previous)
                         ?? AssistantPeriodQuestion().resolve(question)
+                        ?? AssistantFlowQuestion().resolve(question)
                         ?? AssistantCategoryQuestion().resolve(question)
                     return start(&state, query: query, question: question)
                 } catch {
@@ -104,7 +105,7 @@ struct AssistantFeature {
                     return .none
                 }
             case .withoutRentTapped:
-                guard !state.isLoading, let previous = state.previousQuery,
+                guard !state.isLoading, let previous = state.previousQuery, previous.kind.isSpending,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 return chooseRentMerchant(&state, query: previous)
             case .rentSelectionCancelled:
@@ -121,8 +122,14 @@ struct AssistantFeature {
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 query.excludedMerchant = nil
                 return start(&state, query: query, question: "", preservingPresentation: true)
+            case .switchFlowMetric:
+                guard !state.isLoading, let query = state.answer?.query, !query.kind.isSpending,
+                      state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
+                let next = AssistantQuery(kind: query.kind == .income ? .cashFlow : .income, period: query.period)
+                return start(&state, query: next, question: "", preservingPresentation: true)
             case .comparePeriods:
-                guard !state.isLoading, var query = state.answer?.query, query.period == .previousThreeFullMonths,
+                guard !state.isLoading, var query = state.answer?.query, query.kind.isSpending,
+                      query.period == .previousThreeFullMonths,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 query.kind = .comparison
                 return start(&state, query: query, question: "", preservingPresentation: true)
