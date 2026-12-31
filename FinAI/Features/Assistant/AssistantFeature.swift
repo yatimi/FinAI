@@ -23,6 +23,7 @@ struct AssistantFeature {
         var answer: AssistantAnswer?
         var previousQuery: AssistantQuery?
         var pendingScenario: WhatIfDraft?
+        @Presents var payday: PaydayFeature.State?
         @Presents var scenario: ForecastFeature.State?
         var pendingRentQuery: AssistantQuery?
         var isRentMerchantSelectionPresented = false
@@ -33,7 +34,7 @@ struct AssistantFeature {
         @Presents var detail: TransactionDetailFeature.State?
 
         func isCurrent(on date: Date) -> Bool {
-            let unit: Calendar.Component = previousQuery?.kind.usesReportingDay == true ? .day : .month
+            let unit: Calendar.Component = payday != nil || previousQuery?.kind.usesReportingDay == true ? .day : .month
             return calendar.isDate(date, equalTo: referenceDate, toGranularity: unit)
         }
 
@@ -43,6 +44,7 @@ struct AssistantFeature {
             previousQuery = nil
             pendingRentQuery = nil
             pendingScenario = nil
+            payday = nil
             scenario = nil
             isRentMerchantSelectionPresented = false
             isAnswerPresented = false
@@ -60,6 +62,8 @@ struct AssistantFeature {
         case binding(BindingAction<State>)
         case task, askTapped, cancelTapped, clearTapped, closeTapped
         case suggested(AssistantQuery)
+        case openPayday
+        case payday(PresentationAction<PaydayFeature.Action>)
         case openScenario
         case scenario(PresentationAction<ForecastFeature.Action>)
         case followUp(AssistantQuery.Period)
@@ -93,12 +97,24 @@ struct AssistantFeature {
                     return .send(.contextUpdated(state.snapshot, now, state.calendar))
                 }
                 return .none
+            case .openPayday:
+                let date = now
+                guard let tomorrow = state.calendar.dateInterval(of: .day, for: date)?.end else {
+                    state.failure = .calculationFailed
+                    return .none
+                }
+                state.clearContext()
+                state.referenceDate = date
+                state.payday = PaydayFeature.State(calendar: state.calendar, tomorrow: tomorrow,
+                                                   draft: PaydayDraft(payday: tomorrow))
+                return .cancel(id: CancelID.question)
             case .askTapped:
                 let question = state.question.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !question.isEmpty, question.count <= 1_000 else {
                     state.failure = .unsupportedQuestion
                     return .none
                 }
+                if AssistantPaydayQuestion().matches(question) { return .send(.openPayday) }
                 do {
                     if let draft = try AssistantWhatIfQuestion().resolve(question, locale: locale) {
                         return openScenario(&state, draft: draft)
@@ -257,11 +273,12 @@ struct AssistantFeature {
                 return .send(.delegate(.didUpdate(overview)))
             case .closeTapped:
                 return .run { _ in await dismiss() }
-            case .binding, .detail, .scenario, .delegate:
+            case .binding, .detail, .scenario, .payday, .delegate:
                 return .none
             }
         }
         .ifLet(\.$detail, action: \.detail) { TransactionDetailFeature() }
+        .ifLet(\.$payday, action: \.payday) { PaydayFeature() }
         .ifLet(\.$scenario, action: \.scenario) { ForecastFeature() }
     }
 

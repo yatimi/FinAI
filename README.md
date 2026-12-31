@@ -186,6 +186,12 @@ A scenario applies one unrecorded change to this month’s forecast. Additional 
 
 Scenarios are temporary: they never change transactions, budgets, goals or account balances. Reset clears the draft and result; closing the forecast discards them. Editing the input clears the old result. When the baseline changes, the result is cleared for recalculation. If its currency is no longer available, the draft amount is also cleared. This is a current-month comparison with the forecast’s existing assumptions; it does not assess affordability or predict goal completion.
 
+## Budget until payday
+
+Ask **“How much can I spend until payday?”** or choose the matching suggestion. Check the date (initially tomorrow), enter a currency code and the funds available now, then confirm unpaid bills due before payday and a safety buffer. The calculator uses only those inputs. Include each bill once, even if it also appears in the forecast.
+
+For example, €300 available with €80 in bills and a €20 buffer leaves €200. With six days to cover, including today and excluding payday, that gives €33.33 per day rounded down. If the set-aside exceeds available funds, the result shows a shortfall. Closing the calculator discards the plan.
+
 ## Savings goals
 
 Open **Plan → Savings goals** to create or edit a goal with a name, target amount, original currency, deadline and manually recorded savings. Saving a goal does not move money or change transactions or account balances. Each goal is calculated separately; currencies are never combined.
