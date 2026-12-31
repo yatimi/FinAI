@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore spending, income and cash flow by period. Find recurring payments and possible subscriptions in your saved history."
+            "value": "Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Переглядайте витрати, доходи й грошовий потік за періодами. Знаходьте регулярні платежі та можливі підписки в збереженій історії."
+            "value": "Переглядайте витрати, доходи й грошовий потік. Знаходьте регулярні платежі й можливі підписки або оцінюйте витрати до кінця місяця."
           }
         }
       }
@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a suggested question. Recurring payments use all saved history. Periods apply to spending, income and cash flow."
+            "value": "Choose a suggested question. Forecasts cover the rest of this month. Recurring payments use all saved history. Period filters apply to spending, income and cash flow."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виберіть готове запитання. Для регулярних платежів враховується вся збережена історія. Період можна вибрати для витрат, доходів і грошового потоку."
+            "value": "Виберіть готове запитання. Прогноз охоплює решту поточного місяця. Для регулярних платежів враховується вся збережена історія. Період можна вибрати для витрат, доходів і грошового потоку."
           }
         }
       }
@@ -8293,6 +8293,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Враховано всю збережену історію до сьогодні включно. Повторення платежів не підтверджує активну підписку."
+          }
+        }
+      }
+    },
+    "assistantForecastQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much more might I spend this month?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скільки я ще витрачу до кінця місяця?"
+          }
+        }
+      }
+    },
+    "assistantRemainingExpenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated expenses from tomorrow"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очікувані витрати від завтра"
+          }
+        }
+      }
+    },
+    "assistantUpcomingPayments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected payments through month end"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очікувані платежі до кінця місяця"
+          }
+        }
+      }
+    },
+    "assistantUpcomingExplanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimates start tomorrow and include the last day of the month. Recurring payments are already included in the expense estimate. Dates and amounts may change."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз охоплює період від завтра до останнього дня місяця включно. Регулярні платежі вже враховано у прогнозі витрат. Дати й суми можуть змінитися."
+          }
+        }
+      }
+    },
+    "assistantNoUpcoming": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recurring charges detected for the rest of this month."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До кінця місяця регулярних списань не виявлено."
+          }
+        }
+      }
+    },
+    "assistantMonthComplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today is the last day of the month. No days remain to forecast."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сьогодні останній день місяця. Днів для прогнозу не залишилося."
+          }
+        }
+      }
+    },
+    "assistantPaymentHistory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View matching charges"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглянути відповідні списання"
           }
         }
       }

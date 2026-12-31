@@ -12,6 +12,64 @@ import Testing
 
 @MainActor
 struct AssistantScopeFeatureTests {
+    @Test func forecastOfflineUsesEvidenceAndExpiresTomorrow() async throws {
+        let calendar = TestFixtures.calendar
+        let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 5)))
+        let account = UUID()
+        let rows = try [2, 9, 16].map { days in
+            try TestFixtures.transaction(amount: 10, date: #require(calendar.date(byAdding: .day, value: -days, to: date)),
+                                         accountID: account)
+        }
+        let snapshot = FinanceSnapshot(accounts: [], transactions: rows)
+        let query = AssistantQuery(kind: .monthForecast)
+        let answer = try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+        var state = AssistantFeature.State(snapshot: snapshot, referenceDate: date, calendar: calendar)
+        state.question = "Сколько у меня ещё спишется до конца месяца?"
+        let store = TestStore(initialState: state) { AssistantFeature() } withDependencies: {
+            $0.date.now = date
+            $0.uuid = .incrementing
+            $0.locale = Locale(identifier: "en_US")
+            $0.assistantClient.answer = { query, snapshot, date, calendar in
+                try FinancialAssistant().answer(query, snapshot: snapshot, date: date, calendar: calendar)
+            }
+        }
+        await store.send(.askTapped) { $0.requestID = UUID(0) }
+        await store.receive(.response(UUID(0), .success(answer))) {
+            $0.requestID = nil
+            $0.answer = answer
+            $0.previousQuery = query
+            $0.isAnswerPresented = true
+        }
+        await store.send(.followUp(.lastMonth))
+        await store.send(.comparePeriods)
+        guard case let .forecast(report) = answer.result else {
+            Issue.record("Expected a forecast")
+            return
+        }
+        let id = try #require(report.currencies.first?.upcoming.first?.payment.id)
+        let detail = try #require(answer.drilldown(paymentID: id))
+        await store.send(.binding(.set(\.isAnswerPresented, false))) { $0.isAnswerPresented = false }
+        await store.send(.binding(.set(\.question, "Покажи операции"))) { $0.question = "Покажи операции" }
+        await store.send(.askTapped) {
+            $0.question = ""
+            $0.isAnswerPresented = true
+        }
+        await store.receive(.showPayment(id)) {
+            $0.drilldown = detail
+            $0.isDrilldownPresented = true
+        }
+        #expect(store.state.drilldownTransactions == rows)
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: date))
+        await store.send(.contextUpdated(snapshot, tomorrow, calendar)) {
+            $0.referenceDate = tomorrow
+            $0.answer = nil
+            $0.previousQuery = nil
+            $0.isAnswerPresented = false
+            $0.drilldown = nil
+            $0.isDrilldownPresented = false
+        }
+    }
+
     @Test func recurringQuestionsSwitchScopeAndOpenMatchingPaymentsOffline() async throws {
         let calendar = TestFixtures.calendar
         let date = TestFixtures.date

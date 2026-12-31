@@ -9,15 +9,16 @@ import Foundation
 
 struct AssistantQuery: Equatable, Sendable {
     enum Kind: Sendable {
-        case spending, comparison, merchant, income, cashFlow, recurringPayments, possibleSubscriptions
+        case spending, comparison, merchant, income, cashFlow, recurringPayments, possibleSubscriptions, monthForecast
 
         var isRecurring: Bool { self == .recurringPayments || self == .possibleSubscriptions }
+        var usesReportingDay: Bool { isRecurring || self == .monthForecast }
         var isFlow: Bool { self == .income || self == .cashFlow }
 
         var isSpending: Bool {
             switch self {
             case .spending, .comparison, .merchant: true
-            case .income, .cashFlow, .recurringPayments, .possibleSubscriptions: false
+            case .income, .cashFlow, .recurringPayments, .possibleSubscriptions, .monthForecast: false
             }
         }
     }
@@ -48,7 +49,7 @@ struct AssistantQuery: Equatable, Sendable {
 
     func includes(_ row: Transaction) -> Bool {
         switch kind {
-        case .recurringPayments, .possibleSubscriptions: return false // Evidence is selected by transaction ID.
+        case .recurringPayments, .possibleSubscriptions, .monthForecast: return false // Evidence is selected by transaction ID.
         case .income: return row.kind == .income
         case .cashFlow: return row.kind == .income || row.kind == .expense || row.kind == .refund
         case .spending, .comparison, .merchant:

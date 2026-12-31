@@ -78,11 +78,11 @@ struct WhatIfPlanningTests {
         func usd(_ amount: Decimal) throws -> Money { try Money(amount: amount, currency: .usd) }
         let actual = try CurrencySummary(currency: .usd, income: usd(50), expenses: usd(10), refunds: usd(5),
                                          netSpending: usd(5), netFlow: usd(45))
-        let projection = try MonthForecast.Projection(remainingVariableExpenses: usd(30),
+        let projection = try MonthForecast.Projection(remainingExpenses: usd(30), remainingVariableExpenses: usd(30),
             remainingRecurringExpenses: usd(0), remainingIncome: usd(50), expenses: usd(40),
             income: usd(100), netSpending: usd(35), netFlow: usd(65))
         let combined = MonthForecast(month: eur.month, basisMonth: eur.basisMonth, throughDay: eur.throughDay,
-            remainingDays: eur.remainingDays, currencies: eur.currencies + [.init(recorded: actual, projection: projection)])
+            remainingDays: eur.remainingDays, currencies: eur.currencies + [.init(recorded: actual, projection: projection, upcoming: [], recurringTotal: .zero(.usd))])
         let scenario = try WhatIfScenario(change: .additionalExpense, money: usd(5))
         let result = try WhatIfPlanningService().simulate(scenario, forecast: combined)
         #expect(try result.expenses == usd(45))
@@ -121,11 +121,12 @@ struct WhatIfPlanningTests {
             refunds: money(refunds), netSpending: money(100 - refunds), netFlow: money(400 + refunds))
         let spending = 100 + remainingExpenses - refunds
         let income = 500 + remainingIncome
-        let projection = try MonthForecast.Projection(remainingVariableExpenses: money(remainingExpenses),
+        let projection = try MonthForecast.Projection(remainingExpenses: money(remainingExpenses), remainingVariableExpenses: money(remainingExpenses),
             remainingRecurringExpenses: money(0), remainingIncome: money(remainingIncome),
             expenses: money(100 + remainingExpenses), income: money(income), netSpending: money(spending), netFlow: money(income - spending))
         return MonthForecast(month: .distantPast, basisMonth: .distantPast, throughDay: .distantPast,
             remainingDays: remainingExpenses == 0 ? 0 : 5,
-            currencies: [MonthForecast.CurrencyForecast(recorded: actual, projection: available ? projection : nil)])
+            currencies: [MonthForecast.CurrencyForecast(recorded: actual, projection: available ? projection : nil,
+                                                        upcoming: [], recurringTotal: .zero(actual.currency))])
     }
 }

@@ -17,6 +17,7 @@ struct AssistantAnswer: Equatable, Sendable {
         case comparison(AssistantComparison)
         case cashFlow([CurrencySummary])
         case recurring([RecurringPayment])
+        case forecast(MonthForecast)
     }
 
     var totals: [Money] {
@@ -24,7 +25,7 @@ struct AssistantAnswer: Equatable, Sendable {
         case let .totals(values): values
         case let .comparison(report): report.currencies.map(\.current)
         case let .cashFlow(summaries): summaries.map(\.netFlow)
-        case .recurring: []
+        case .recurring, .forecast: []
         }
     }
 
@@ -53,9 +54,16 @@ struct AssistantAnswer: Equatable, Sendable {
         }
     }
 
+    var evidencePayments: [RecurringPayment] {
+        switch result {
+        case let .recurring(payments): payments
+        case let .forecast(report): report.currencies.flatMap(\.upcoming).map(\.payment)
+        default: []
+        }
+    }
+
     func drilldown(paymentID: RecurringPayment.ID) -> Drilldown? {
-        guard case let .recurring(payments) = result,
-              let payment = payments.first(where: { $0.id == paymentID }) else { return nil }
+        guard let payment = evidencePayments.first(where: { $0.id == paymentID }) else { return nil }
         return Drilldown(query: query, interval: interval, currency: payment.money.currency, payment: payment)
     }
 

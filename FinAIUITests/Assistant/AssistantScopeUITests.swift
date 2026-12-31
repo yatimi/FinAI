@@ -9,6 +9,23 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testForecastKeepsCurrenciesSeparateAndHidesHistoricalFilters() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantForecast]
+        reveal(question, in: app)
+        question.tap()
+        let eur = app.staticTexts["\(AccessibilityID.assistantRemainingExpenses)-EUR"]
+        reveal(eur, in: app)
+        XCTAssertFalse(app.buttons[AccessibilityID.assistantFollowUpPeriod].exists)
+        XCTAssertFalse(app.buttons[AccessibilityID.assistantChooseMerchant].exists)
+        let usd = app.staticTexts["\(AccessibilityID.assistantRemainingExpenses)-USD"]
+        reveal(usd, in: app)
+        XCTAssertTrue(usd.label.contains("0.00"))
+        XCTAssertTrue(app.staticTexts["No recurring charges detected for the rest of this month."].firstMatch.exists)
+    }
+
+    @MainActor
     func testRecurringPaymentsToSubscriptionEvidence() {
         continueAfterFailure = false
         let app = launch()
