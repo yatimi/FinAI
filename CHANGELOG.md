@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — Unreleased
+
+The assistant now connects questions about past spending with short-term planning.
+
+- Review spending over the previous three complete calendar months, narrow the answer by merchant or category, and open the matching transactions.
+- Compare those months with the preceding three and see which categories contributed to the change. If either period has no matching records for a currency, FinAI omits the change for that currency.
+- Switch between income and net cash flow, change the reporting period and inspect the records behind each currency total.
+- Review recurring charges and possible subscriptions, including the transactions that established each pattern.
+- See estimated payments through month end alongside the spending forecast. Known charges remain visible when history is insufficient for a full projection.
+- Open an editable what-if scenario from a question or forecast to see how one change affects this month’s spending and net cash flow.
+- Calculate a daily budget from today through the day before payday. Confirm the date, currency, available funds, unpaid bills and reserve. A shortfall replaces the daily amount when funds are insufficient.
+
+### Scope and limitations
+
+Results depend on saved history. Currencies stay separate. A forecast cannot establish the available balance. The payday calculator uses only the amounts entered in the form. Closing either calculator discards the scenario without changing saved records.
+
+Physical iPhone checks remain outstanding for file protection during lock and unlock, app-switcher privacy, live Foundation Models interpretation and VoiceOver.
+
 ## 0.3.0 — 2026-12-28
 
 Local spending assistance, planning and a first supported PDF statement format.
