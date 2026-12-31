@@ -9,6 +9,34 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testPaydayRequiresConfirmationAndDiscardsAmounts() {
+        continueAfterFailure = false
+        let app = launch()
+        let suggestion = app.buttons[AccessibilityID.openPayday]
+        reveal(suggestion, in: app)
+        suggestion.tap()
+        let code = app.textFields[AccessibilityID.paydayCurrency]
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        code.tap()
+        code.typeText("EUR")
+        let amount = app.textFields[AccessibilityID.paydayAvailable]
+        amount.tap()
+        amount.typeText("120")
+        let confirm = app.buttons[AccessibilityID.paydayCalculate]
+        reveal(confirm, in: app)
+        confirm.tap()
+        let daily = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                        "Daily budget", "120.00")).firstMatch
+        reveal(daily, in: app)
+        app.navigationBars.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+        suggestion.tap()
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(amount.value as? String, "120")
+        XCTAssertFalse(daily.exists)
+    }
+
+    @MainActor
     func testSuggestedScenarioStartsEmptyAndCanBeDismissed() {
         continueAfterFailure = false
         let app = launch()

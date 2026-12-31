@@ -700,6 +700,40 @@ internal enum FinanceStrings {
   internal static let other = FinanceStrings.tr("Localizable", "other", fallback: "Other")
   /// Overview
   internal static let overview = FinanceStrings.tr("Localizable", "overview", fallback: "Overview")
+  /// Available now
+  internal static let paydayAvailable = FinanceStrings.tr("Localizable", "paydayAvailable", fallback: "Available now")
+  /// Unpaid bills
+  internal static let paydayBills = FinanceStrings.tr("Localizable", "paydayBills", fallback: "Unpaid bills")
+  /// Safety buffer
+  internal static let paydayBuffer = FinanceStrings.tr("Localizable", "paydayBuffer", fallback: "Safety buffer")
+  /// Confirm and calculate
+  internal static let paydayCalculate = FinanceStrings.tr("Localizable", "paydayCalculate", fallback: "Confirm and calculate")
+  /// e.g. EUR
+  internal static let paydayCode = FinanceStrings.tr("Localizable", "paydayCode", fallback: "e.g. EUR")
+  /// Daily budget
+  internal static let paydayDaily = FinanceStrings.tr("Localizable", "paydayDaily", fallback: "Daily budget")
+  /// Next payday
+  internal static let paydayDate = FinanceStrings.tr("Localizable", "paydayDate", fallback: "Next payday")
+  /// Days to cover
+  internal static let paydayDays = FinanceStrings.tr("Localizable", "paydayDays", fallback: "Days to cover")
+  /// Enter one currency and the money you have now, before setting aside bills and a buffer. Include only bills due before payday. No payments are deducted automatically.
+  internal static let paydayExplanation = FinanceStrings.tr("Localizable", "paydayExplanation", fallback: "Enter one currency and the money you have now, before setting aside bills and a buffer. Include only bills due before payday. No payments are deducted automatically.")
+  /// Check the date and amounts
+  internal static let paydayInputs = FinanceStrings.tr("Localizable", "paydayInputs", fallback: "Check the date and amounts")
+  /// Choose a future date, enter a valid currency code and check that all amounts are zero or positive with the correct number of decimal places.
+  internal static let paydayInvalid = FinanceStrings.tr("Localizable", "paydayInvalid", fallback: "Choose a future date, enter a valid currency code and check that all amounts are zero or positive with the correct number of decimal places.")
+  /// Today counts, payday doesn’t. The daily amount is rounded down. Closing this plan discards it.
+  internal static let paydayMethod = FinanceStrings.tr("Localizable", "paydayMethod", fallback: "Today counts, payday doesn’t. The daily amount is rounded down. Closing this plan discards it.")
+  /// How much can I spend until payday?
+  internal static let paydayQuestion = FinanceStrings.tr("Localizable", "paydayQuestion", fallback: "How much can I spend until payday?")
+  /// Left to spend
+  internal static let paydayRemaining = FinanceStrings.tr("Localizable", "paydayRemaining", fallback: "Left to spend")
+  /// Bills and buffer
+  internal static let paydayReserved = FinanceStrings.tr("Localizable", "paydayReserved", fallback: "Bills and buffer")
+  /// Shortfall
+  internal static let paydayShortfall = FinanceStrings.tr("Localizable", "paydayShortfall", fallback: "Shortfall")
+  /// Budget until payday
+  internal static let paydayTitle = FinanceStrings.tr("Localizable", "paydayTitle", fallback: "Budget until payday")
   /// Choose a PDF smaller than 10 MB with at most 100 pages and 2 MB of extracted text.
   internal static let pdfSizeLimitMessage = FinanceStrings.tr("Localizable", "pdfSizeLimitMessage", fallback: "Choose a PDF smaller than 10 MB with at most 100 pages and 2 MB of extracted text.")
   /// Every PDF page must contain selectable text. Scanned or image-only statements are not supported yet.

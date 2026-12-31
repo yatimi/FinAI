@@ -59,6 +59,8 @@ struct AssistantView: View {
                         .accessibilityIdentifier(AccessibilityID.assistantForecast)
                     Button(.assistantWhatIfQuestion) { store.send(.openScenario) }
                         .accessibilityIdentifier(AccessibilityID.openWhatIf)
+                    Button(.paydayQuestion) { store.send(.openPayday) }
+                        .accessibilityIdentifier(AccessibilityID.openPayday)
                 }
                 Section(.assistantYourQuestion) {
                     Group {
@@ -100,6 +102,7 @@ struct AssistantView: View {
             }
             .sheet(item: $store.scope(state: \.detail, action: \.detail)) { TransactionDetailView(store: $0) }
         }
+        .sheet(item: $store.scope(state: \.payday, action: \.payday)) { PaydayView(store: $0) }
         .sheet(item: $store.scope(state: \.scenario, action: \.scenario)) { scenario in
             NavigationStack {
                 WhatIfView(store: scenario)
