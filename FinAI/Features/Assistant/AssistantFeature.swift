@@ -22,6 +22,8 @@ struct AssistantFeature {
         var requestID: UUID?
         var answer: AssistantAnswer?
         var previousQuery: AssistantQuery?
+        var pendingScenario: WhatIfDraft?
+        @Presents var scenario: ForecastFeature.State?
         var pendingRentQuery: AssistantQuery?
         var isRentMerchantSelectionPresented = false
         var isAnswerPresented = false
@@ -40,6 +42,8 @@ struct AssistantFeature {
             answer = nil
             previousQuery = nil
             pendingRentQuery = nil
+            pendingScenario = nil
+            scenario = nil
             isRentMerchantSelectionPresented = false
             isAnswerPresented = false
             failure = nil
@@ -56,6 +60,8 @@ struct AssistantFeature {
         case binding(BindingAction<State>)
         case task, askTapped, cancelTapped, clearTapped, closeTapped
         case suggested(AssistantQuery)
+        case openScenario
+        case scenario(PresentationAction<ForecastFeature.Action>)
         case followUp(AssistantQuery.Period)
         case merchantChosen(String)
         case comparePeriods, switchFlowMetric, switchRecurringScope
@@ -94,6 +100,9 @@ struct AssistantFeature {
                     return .none
                 }
                 do {
+                    if let draft = try AssistantWhatIfQuestion().resolve(question, locale: locale) {
+                        return openScenario(&state, draft: draft)
+                    }
                     let previous = state.isCurrent(on: now)
                         ? state.previousQuery : nil
                     if AssistantFollowUp().requestsTransactions(question) {
@@ -128,9 +137,11 @@ struct AssistantFeature {
                         ?? AssistantCategoryQuestion().resolve(question)
                     return start(&state, query: query, question: question)
                 } catch {
-                    state.failure = .unsupportedQuestion
+                    state.failure = error as? AssistantError ?? .unsupportedQuestion
                     return .none
                 }
+            case .openScenario:
+                return openScenario(&state, draft: WhatIfDraft())
             case .withoutRentTapped:
                 guard !state.isLoading, let previous = state.previousQuery, previous.kind.isSpending,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
@@ -192,10 +203,15 @@ struct AssistantFeature {
                     return .none
                 }
                 state.requestID = nil
+                let pending = state.pendingScenario
+                state.pendingScenario = nil
                 switch result {
                 case let .success(answer):
                     state.answer = answer
                     state.previousQuery = answer.query
+                    if let pending, case let .forecast(report) = answer.result {
+                        return presentScenario(&state, report: report, draft: pending)
+                    }
                     state.isAnswerPresented = true
                 case let .failure(error):
                     state.failure = error
@@ -204,6 +220,7 @@ struct AssistantFeature {
                 }
                 return .none
             case .cancelTapped:
+                state.pendingScenario = nil
                 state.requestID = nil
                 state.isAnswerPresented = false
                 return .cancel(id: CancelID.question)
@@ -240,11 +257,34 @@ struct AssistantFeature {
                 return .send(.delegate(.didUpdate(overview)))
             case .closeTapped:
                 return .run { _ in await dismiss() }
-            case .binding, .detail, .delegate:
+            case .binding, .detail, .scenario, .delegate:
                 return .none
             }
         }
         .ifLet(\.$detail, action: \.detail) { TransactionDetailFeature() }
+        .ifLet(\.$scenario, action: \.scenario) { ForecastFeature() }
+    }
+
+    private func openScenario(_ state: inout State, draft: WhatIfDraft) -> Effect<Action> {
+        if case let .forecast(report) = state.answer?.result, state.isCurrent(on: now) {
+            return presentScenario(&state, report: report, draft: draft)
+        }
+        let effect = start(&state, query: .init(kind: .monthForecast), question: "")
+        state.pendingScenario = draft
+        return effect
+    }
+
+    private func presentScenario(_ state: inout State, report: MonthForecast, draft: WhatIfDraft) -> Effect<Action> {
+        var scenario = ForecastFeature.State(report: report, scenarioDraft: draft, locale: locale)
+        if draft.currencyCode.isEmpty {
+            scenario.scenarioDraft.currencyCode = scenario.scenarioCurrencies.first?.code ?? ""
+        } else if !scenario.scenarioCurrencies.contains(where: { $0.code == draft.currencyCode }) {
+            state.failure = .scenarioCurrencyUnavailable
+            return .none
+        }
+        state.failure = nil
+        state.scenario = scenario
+        return draft.amount.isEmpty ? .none : .send(.scenario(.presented(.simulateTapped)))
     }
 
     private func chooseRentMerchant(_ state: inout State, query: AssistantQuery) -> Effect<Action> {
@@ -261,6 +301,7 @@ struct AssistantFeature {
         state.pendingRentQuery = nil
         state.isRentMerchantSelectionPresented = false
         state.requestID = id
+        state.pendingScenario = nil
         state.answer = nil
         state.isAnswerPresented = preservingPresentation && state.isAnswerPresented
         state.failure = nil

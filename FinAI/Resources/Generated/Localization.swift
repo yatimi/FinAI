@@ -126,8 +126,10 @@ internal enum FinanceStrings {
   internal static let assistantIncomeQuestion = FinanceStrings.tr("Localizable", "assistantIncomeQuestion", fallback: "How much did I earn this month?")
   /// Couldn’t understand this question. Try rephrasing it or choose a suggested question.
   internal static let assistantInterpretationFailed = FinanceStrings.tr("Localizable", "assistantInterpretationFailed", fallback: "Couldn’t understand this question. Try rephrasing it or choose a suggested question.")
-  /// Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end.
-  internal static let assistantIntroduction = FinanceStrings.tr("Localizable", "assistantIntroduction", fallback: "Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end.")
+  /// Explore spending, income, cash flow and recurring payments. Estimate expenses through month end or try a change to this month’s forecast.
+  internal static let assistantIntroduction = FinanceStrings.tr("Localizable", "assistantIntroduction", fallback: "Explore spending, income, cash flow and recurring payments. Estimate expenses through month end or try a change to this month’s forecast.")
+  /// Try one change this month, for example “What if rent increases by 200 EUR?” Use a positive amount without grouping separators and specify the currency.
+  internal static let assistantInvalidScenario = FinanceStrings.tr("Localizable", "assistantInvalidScenario", fallback: "Try one change this month, for example “What if rent increases by 200 EUR?” Use a positive amount without grouping separators and specify the currency.")
   /// The on-device assistant doesn’t support this language. You can still use suggested questions.
   internal static let assistantLanguageUnavailable = FinanceStrings.tr("Localizable", "assistantLanguageUnavailable", fallback: "The on-device assistant doesn’t support this language. You can still use suggested questions.")
   /// How much did I spend last month?
@@ -200,6 +202,8 @@ internal enum FinanceStrings {
   internal static let assistantViewPreviousTransactions = FinanceStrings.tr("Localizable", "assistantViewPreviousTransactions", fallback: "View last month’s transactions")
   /// View transactions
   internal static let assistantViewTransactions = FinanceStrings.tr("Localizable", "assistantViewTransactions", fallback: "View transactions")
+  /// What if my expenses or income change?
+  internal static let assistantWhatIfQuestion = FinanceStrings.tr("Localizable", "assistantWhatIfQuestion", fallback: "What if my expenses or income change?")
   /// Without rent…
   internal static let assistantWithoutRent = FinanceStrings.tr("Localizable", "assistantWithoutRent", fallback: "Without rent…")
   /// Preparing answer
@@ -1000,8 +1004,8 @@ internal enum FinanceStrings {
   internal static let whatIfChange = FinanceStrings.tr("Localizable", "whatIfChange", fallback: "Change")
   /// You can reduce only the estimated remaining expenses. Recorded expenses stay unchanged.
   internal static let whatIfExpenseReductionLimit = FinanceStrings.tr("Localizable", "whatIfExpenseReductionLimit", fallback: "You can reduce only the estimated remaining expenses. Recorded expenses stay unchanged.")
-  /// Try a change that isn’t in your transactions yet, using this month’s currency. The amount adjusts the starting forecast without changing transactions, budgets, goals or account balances. The scenario is cleared when you close the forecast.
-  internal static let whatIfExplanation = FinanceStrings.tr("Localizable", "whatIfExplanation", fallback: "Try a change that isn’t in your transactions yet, using this month’s currency. The amount adjusts the starting forecast without changing transactions, budgets, goals or account balances. The scenario is cleared when you close the forecast.")
+  /// Try one change to this month’s forecast that has not been recorded yet. Transactions, budgets, goals and balances stay unchanged. The scenario is temporary.
+  internal static let whatIfExplanation = FinanceStrings.tr("Localizable", "whatIfExplanation", fallback: "Try one change to this month’s forecast that has not been recorded yet. Transactions, budgets, goals and balances stay unchanged. The scenario is temporary.")
   /// Change in net flow
   internal static let whatIfFlowChange = FinanceStrings.tr("Localizable", "whatIfFlowChange", fallback: "Change in net flow")
   /// You can reduce only the assumed remaining income. Recorded income stays unchanged.
