@@ -16,6 +16,14 @@ struct FinancialAssistant: Sendable {
                 throw AssistantError.unsupportedQuestion
             }
         }
+        if query.kind.isRecurring {
+            guard query.period == .history else { throw AssistantError.unsupportedQuestion }
+            let detected = RecurringPaymentService().detect(snapshot.transactions, date: date, calendar: calendar)
+            try Task.checkCancellation()
+            let payments = query.kind == .possibleSubscriptions ? detected.filter(\.isSubscriptionCandidate) : detected
+            let history = DateInterval(start: payments.map(\.firstDate).min() ?? date, end: date)
+            return AssistantAnswer(query: query, interval: history, result: .recurring(payments))
+        }
         var resolved = query
         if let category = query.category {
             guard AssistantCategoryVocabulary.categories.contains(category) else {
@@ -52,6 +60,7 @@ struct FinancialAssistant: Sendable {
         } else {
             let summaries = try FinanceSummaryService().summarize(transactions, from: interval.start, to: interval.end)
             switch query.kind {
+            case .recurringPayments, .possibleSubscriptions: throw AssistantError.unsupportedQuestion
             case .income: result = .totals(summaries.map(\.income))
             case .cashFlow: result = .cashFlow(summaries)
             case .spending, .merchant, .comparison: result = .totals(summaries.map(\.netSpending))

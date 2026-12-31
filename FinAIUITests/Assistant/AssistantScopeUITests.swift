@@ -9,6 +9,33 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testRecurringPaymentsToSubscriptionEvidence() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantRecurring]
+        reveal(question, in: app)
+        question.tap()
+        let filter = app.buttons[AccessibilityID.assistantRecurringScope]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        XCTAssertEqual(filter.label, "Only possible subscriptions")
+        filter.tap()
+        XCTAssertTrue(app.buttons["All recurring payments"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons[AccessibilityID.assistantFollowUpPeriod].exists)
+        let subscription = app.staticTexts["Possible subscription"]
+        reveal(subscription, in: app)
+        let rows = app.buttons[AccessibilityID.assistantPaymentRows]
+        reveal(rows, in: app)
+        rows.tap()
+        let list = app.collectionViews[AccessibilityID.assistantTransactions]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        let matches = list.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Spotify"))
+        reveal(matches.firstMatch, in: app)
+        if matches.count < 3 { list.swipeUp() }
+        XCTAssertEqual(matches.count, 3)
+        XCTAssertEqual(list.buttons.count, 3)
+    }
+
+    @MainActor
     func testIncomeToCashFlowKeepsMonthAndOpensUSDTransactions() {
         continueAfterFailure = false
         let app = launch()

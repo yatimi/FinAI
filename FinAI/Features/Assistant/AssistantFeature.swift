@@ -30,6 +30,23 @@ struct AssistantFeature {
         var isDrilldownPresented = false
         @Presents var detail: TransactionDetailFeature.State?
 
+        func isCurrent(on date: Date) -> Bool {
+            let unit: Calendar.Component = previousQuery?.kind.isRecurring == true ? .day : .month
+            return calendar.isDate(date, equalTo: referenceDate, toGranularity: unit)
+        }
+
+        mutating func clearContext() {
+            requestID = nil
+            answer = nil
+            previousQuery = nil
+            pendingRentQuery = nil
+            isRentMerchantSelectionPresented = false
+            isAnswerPresented = false
+            failure = nil
+            drilldown = nil
+            isDrilldownPresented = false
+        }
+
         var isLoading: Bool { requestID != nil }
         var merchants: [String] { Set(snapshot.transactions.map(\.merchant).filter { !$0.isEmpty }).sorted() }
         var drilldownTransactions: [Transaction] { drilldown?.transactions(in: snapshot) ?? [] }
@@ -41,7 +58,8 @@ struct AssistantFeature {
         case suggested(AssistantQuery)
         case followUp(AssistantQuery.Period)
         case merchantChosen(String)
-        case comparePeriods, switchFlowMetric
+        case comparePeriods, switchFlowMetric, switchRecurringScope
+        case showPayment(RecurringPayment.ID)
         case withoutRentTapped, rentSelectionCancelled, removeExclusionTapped
         case rentMerchantChosen(String)
         case response(UUID, Result<AssistantAnswer, AssistantError>)
@@ -65,7 +83,7 @@ struct AssistantFeature {
             switch action {
             case .task:
                 state.availability = client.availability(locale)
-                if !state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) {
+                if !state.isCurrent(on: now) {
                     return .send(.contextUpdated(state.snapshot, now, state.calendar))
                 }
                 return .none
@@ -76,7 +94,7 @@ struct AssistantFeature {
                     return .none
                 }
                 do {
-                    let previous = state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month)
+                    let previous = state.isCurrent(on: now)
                         ? state.previousQuery : nil
                     if AssistantFollowUp().requestsTransactions(question) {
                         guard let previous, let answer = state.answer, answer.query == previous, !state.isLoading else {
@@ -85,6 +103,9 @@ struct AssistantFeature {
                         state.question = ""
                         state.failure = nil
                         state.isAnswerPresented = true
+                        if case let .recurring(payments) = answer.result, payments.count == 1, let payment = payments.first {
+                            return .send(.showPayment(payment.id))
+                        }
                         // With multiple currencies or a comparison, let the user pick a total.
                         if answer.comparison == nil, answer.totals.count == 1, let total = answer.totals.first {
                             return .send(.showTransactions(answer.interval.start, total.currency))
@@ -95,7 +116,8 @@ struct AssistantFeature {
                         guard let previous, previous.kind.isSpending, !state.isLoading else { throw AssistantError.unsupportedQuestion }
                         return chooseRentMerchant(&state, query: previous)
                     }
-                    let query = try AssistantFollowUp().resolve(question, previous: previous)
+                    let query = try AssistantRecurringQuestion().resolve(question, previous: previous)
+                        ?? AssistantFollowUp().resolve(question, previous: previous)
                         ?? AssistantPeriodQuestion().resolve(question)
                         ?? AssistantFlowQuestion().resolve(question)
                         ?? AssistantCategoryQuestion().resolve(question)
@@ -122,8 +144,12 @@ struct AssistantFeature {
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 query.excludedMerchant = nil
                 return start(&state, query: query, question: "", preservingPresentation: true)
+            case .switchRecurringScope:
+                guard !state.isLoading, let kind = state.answer?.query.kind, kind.isRecurring else { return .none }
+                let next: AssistantQuery.Kind = kind == .recurringPayments ? .possibleSubscriptions : .recurringPayments
+                return start(&state, query: .init(kind: next, period: .history), question: "", preservingPresentation: true)
             case .switchFlowMetric:
-                guard !state.isLoading, let query = state.answer?.query, !query.kind.isSpending,
+                guard !state.isLoading, let query = state.answer?.query, query.kind.isFlow,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
                 let next = AssistantQuery(kind: query.kind == .income ? .cashFlow : .income, period: query.period)
                 return start(&state, query: next, question: "", preservingPresentation: true)
@@ -139,7 +165,7 @@ struct AssistantFeature {
                       let query = try? AssistantFollowUp().applying(merchant: merchant, to: previous) else { return .none }
                 return start(&state, query: query, question: "", preservingPresentation: true)
             case let .followUp(period):
-                guard !state.isLoading, let previous = state.previousQuery,
+                guard !state.isLoading, let previous = state.previousQuery, !previous.kind.isRecurring, period != .history,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
                     return .none
                 }
@@ -153,6 +179,12 @@ struct AssistantFeature {
                 guard state.requestID == id else { return .none }
                 guard state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
                     return .send(.contextUpdated(state.snapshot, now, state.calendar))
+                }
+                if case let .success(answer) = result, answer.query.kind.isRecurring,
+                   !state.calendar.isDate(now, inSameDayAs: state.referenceDate) {
+                    state.referenceDate = now
+                    state.clearContext()
+                    return .none
                 }
                 state.requestID = nil
                 switch result {
@@ -172,32 +204,21 @@ struct AssistantFeature {
                 return .cancel(id: CancelID.question)
             case .clearTapped:
                 state.question = ""
-                state.requestID = nil
-                state.answer = nil
-                state.previousQuery = nil
-                state.pendingRentQuery = nil
-                state.isRentMerchantSelectionPresented = false
-                state.isAnswerPresented = false
-                state.failure = nil
-                state.drilldown = nil
-                state.isDrilldownPresented = false
+                state.clearContext()
                 return .cancel(id: CancelID.question)
             case let .contextUpdated(snapshot, date, calendar):
                 guard snapshot != state.snapshot || state.calendar != calendar
-                    || !calendar.isDate(date, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
+                    || !state.isCurrent(on: date) else { return .none }
                 state.snapshot = snapshot
                 state.referenceDate = date
                 state.calendar = calendar
-                state.requestID = nil
-                state.answer = nil
-                state.previousQuery = nil
-                state.pendingRentQuery = nil
-                state.isRentMerchantSelectionPresented = false
-                state.isAnswerPresented = false
-                state.failure = nil
-                state.drilldown = nil
-                state.isDrilldownPresented = false
+                state.clearContext()
                 return .cancel(id: CancelID.question)
+            case let .showPayment(id):
+                guard let drilldown = state.answer?.drilldown(paymentID: id), state.isCurrent(on: now) else { return .none }
+                state.drilldown = drilldown
+                state.isDrilldownPresented = true
+                return .none
             case let .showTransactions(start, currency):
                 guard let drilldown = state.answer?.drilldown(start: start, currency: currency),
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else { return .none }
@@ -242,7 +263,7 @@ struct AssistantFeature {
         state.isDrilldownPresented = false
         let snapshot = state.snapshot
         let date = now
-        if !state.calendar.isDate(date, equalTo: state.referenceDate, toGranularity: .month) {
+        if !state.isCurrent(on: date) {
             state.previousQuery = nil
         }
         state.referenceDate = date

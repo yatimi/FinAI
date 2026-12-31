@@ -10,6 +10,8 @@ import Foundation
 extension AssistantQuery.Kind {
     var answerTitle: LocalizedStringResource {
         switch self {
+        case .recurringPayments: .regularPayments
+        case .possibleSubscriptions: .assistantPossibleSubscriptions
         case .income: .income
         case .cashFlow: .netFlow
         case .comparison: .assistantComparison
@@ -19,6 +21,7 @@ extension AssistantQuery.Kind {
 
     var scopeExplanation: LocalizedStringResource {
         switch self {
+        case .recurringPayments, .possibleSubscriptions: .recurringDetectionExplanation
         case .income: .assistantIncomeExplanation
         case .cashFlow: .dashboardTotalsExplanation
         case .spending, .merchant, .comparison: .assistantScopeExplanation

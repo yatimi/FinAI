@@ -9,20 +9,24 @@ import Foundation
 
 struct AssistantQuery: Equatable, Sendable {
     enum Kind: Sendable {
-        case spending, comparison, merchant, income, cashFlow
+        case spending, comparison, merchant, income, cashFlow, recurringPayments, possibleSubscriptions
+
+        var isRecurring: Bool { self == .recurringPayments || self == .possibleSubscriptions }
+        var isFlow: Bool { self == .income || self == .cashFlow }
 
         var isSpending: Bool {
             switch self {
             case .spending, .comparison, .merchant: true
-            case .income, .cashFlow: false
+            case .income, .cashFlow, .recurringPayments, .possibleSubscriptions: false
             }
         }
     }
 
     enum Period: Sendable {
-        case thisMonth, lastMonth, previousThreeFullMonths
+        case thisMonth, lastMonth, previousThreeFullMonths, history
 
         func interval(on date: Date, calendar: Calendar) throws -> DateInterval {
+            guard self != .history else { throw AssistantError.unsupportedQuestion }
             guard let current = calendar.dateInterval(of: .month, for: date) else {
                 throw AssistantError.calculationFailed
             }
@@ -44,6 +48,7 @@ struct AssistantQuery: Equatable, Sendable {
 
     func includes(_ row: Transaction) -> Bool {
         switch kind {
+        case .recurringPayments, .possibleSubscriptions: return false // Evidence is selected by transaction ID.
         case .income: return row.kind == .income
         case .cashFlow: return row.kind == .income || row.kind == .expense || row.kind == .refund
         case .spending, .comparison, .merchant:

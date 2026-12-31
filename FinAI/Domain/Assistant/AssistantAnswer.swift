@@ -16,6 +16,7 @@ struct AssistantAnswer: Equatable, Sendable {
         case totals([Money])
         case comparison(AssistantComparison)
         case cashFlow([CurrencySummary])
+        case recurring([RecurringPayment])
     }
 
     var totals: [Money] {
@@ -23,6 +24,7 @@ struct AssistantAnswer: Equatable, Sendable {
         case let .totals(values): values
         case let .comparison(report): report.currencies.map(\.current)
         case let .cashFlow(summaries): summaries.map(\.netFlow)
+        case .recurring: []
         }
     }
 
@@ -37,13 +39,24 @@ struct AssistantAnswer: Equatable, Sendable {
         let query: AssistantQuery
         let interval: DateInterval
         let currency: Currency
+        var payment: RecurringPayment?
 
         func transactions(in snapshot: FinanceSnapshot) -> [Transaction] {
-            snapshot.transactions.filter { row in
+            if let payment {
+                let ids = Set(payment.transactionIDs)
+                return snapshot.transactions.filter { ids.contains($0.id) }.sorted(by: Transaction.newestFirst)
+            }
+            return snapshot.transactions.filter { row in
                 row.money.currency == currency && row.date >= interval.start && row.date < interval.end
                     && query.includes(row)
             }.sorted(by: Transaction.newestFirst)
         }
+    }
+
+    func drilldown(paymentID: RecurringPayment.ID) -> Drilldown? {
+        guard case let .recurring(payments) = result,
+              let payment = payments.first(where: { $0.id == paymentID }) else { return nil }
+        return Drilldown(query: query, interval: interval, currency: payment.money.currency, payment: payment)
     }
 
     func drilldown(start: Date, currency: Currency) -> Drilldown? {

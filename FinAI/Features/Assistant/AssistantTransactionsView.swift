@@ -13,7 +13,15 @@ struct AssistantTransactionsView: View {
 
     var body: some View {
         List {
-            if let drilldown = store.drilldown {
+            if let payment = store.drilldown?.payment {
+                Section {
+                    Text(verbatim: payment.merchant).font(.headline)
+                    if let account = store.snapshot.accounts.first(where: { $0.id == payment.id.accountID }) {
+                        LabeledContent(.account) { Text(verbatim: account.name) }
+                    }
+                    LabeledContent(.matchingPayments) { Text(payment.transactionIDs.count, format: .number) }
+                }
+            } else if let drilldown = store.drilldown {
                 Section {
                     AssistantPeriodLabel(interval: drilldown.interval, period: drilldown.query.period)
                     Text(verbatim: drilldown.currency.code)

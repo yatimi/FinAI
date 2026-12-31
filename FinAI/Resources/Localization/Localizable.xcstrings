@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore income, cash flow and spending this month, last month or over the previous three full months. Compare spending across periods or filter it by category or merchant."
+            "value": "Explore spending, income and cash flow by period. Find recurring payments and possible subscriptions in your saved history."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Переглядайте доходи, грошовий потік і витрати за цей місяць, минулий або три попередні повні місяці. Порівнюйте витрати за періодами або фільтруйте їх за категорією чи продавцем."
+            "value": "Переглядайте витрати, доходи й грошовий потік за періодами. Знаходьте регулярні платежі та можливі підписки в збереженій історії."
           }
         }
       }
@@ -5719,13 +5719,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask about income, cash flow or spending"
+            "value": "Ask about your transactions"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запитайте про доходи, грошовий потік чи витрати"
+            "value": "Запитайте про свої операції"
           }
         }
       }
@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a suggested question. Income and cash flow support period changes only. Spending also supports comparisons and filters."
+            "value": "Choose a suggested question. Recurring payments use all saved history. Periods apply to spending, income and cash flow."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виберіть готове запитання. Для доходів і грошового потоку можна змінювати лише період. Для витрат також доступні порівняння та фільтри."
+            "value": "Виберіть готове запитання. Для регулярних платежів враховується вся збережена історія. Період можна вибрати для витрат, доходів і грошового потоку."
           }
         }
       }
@@ -8174,6 +8174,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Враховано лише операції з типом «Дохід», окремо для кожної валюти. Повернення коштів і перекази виключено."
+          }
+        }
+      }
+    },
+    "assistantRecurringQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What recurring payments do I have?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Які в мене регулярні платежі?"
+          }
+        }
+      }
+    },
+    "assistantSubscriptionsQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What subscriptions do I have?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Які в мене підписки?"
+          }
+        }
+      }
+    },
+    "assistantPossibleSubscriptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible subscriptions"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можливі підписки"
+          }
+        }
+      }
+    },
+    "assistantOnlySubscriptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only possible subscriptions"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лише підписки"
+          }
+        }
+      }
+    },
+    "assistantAllRecurring": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All recurring payments"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усі регулярні платежі"
+          }
+        }
+      }
+    },
+    "assistantNoSubscriptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No possible subscriptions found. Look for at least three matching payments categorized as Subscriptions."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можливих підписок не знайдено. Потрібно щонайменше три відповідні платежі з категорією «Підписки»."
+          }
+        }
+      }
+    },
+    "assistantRecurringScope": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on all saved history through today. A matching pattern does not confirm an active subscription."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Враховано всю збережену історію до сьогодні включно. Повторення платежів не підтверджує активну підписку."
           }
         }
       }
