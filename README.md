@@ -176,6 +176,10 @@ The estimate requires expense or income history for that currency in the precedi
 
 ## What-if scenarios
 
+In **Home → Assistant**, try “What if rent increases by 200 EUR?” to see the effect of one additional expense on this month’s forecast. You can also ask “What if my income increases by 100 EUR?”, “What if my expenses decrease by 50 EUR?” or “What if my salary decreases by 100 EUR?”. Supported phrases work offline in English, Ukrainian and Russian. Use a positive amount without grouping separators, your regional decimal separator and an explicit currency code or €.
+
+Open **What if?** from an assistant forecast to enter your own change. Both routes use the same editable calculator as Plan. A rent increase affects only the current scenario. It does not update a recurring payment or project future months. Closing the assistant’s calculator discards the scenario.
+
 Open **Plan → Month-end forecast → What if?**. Choose one change, its original currency and a positive amount, then tap **Calculate scenario**. Compare baseline and scenario net spending and net flow, alongside the exact change in projected net flow.
 
 A scenario applies one unrecorded change to this month’s forecast. Additional expenses or income increase the corresponding forecast total. Reductions can affect only estimated remaining expenses or assumed remaining income; they cannot erase recorded transactions. Each calculation starts from the baseline, so repeated calculations do not accumulate changes. Refunds retain their recorded treatment and currencies stay separate. A currency needs an available baseline forecast.

@@ -7,6 +7,8 @@
 
 enum AssistantError: Error, Equatable {
     case unsupportedQuestion
+    case invalidScenario
+    case scenarioCurrencyUnavailable
     case merchantNotFound
     case ambiguousMerchant
     case modelUnavailable

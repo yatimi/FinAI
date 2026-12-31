@@ -9,6 +9,61 @@ import XCTest
 
 final class AssistantScopeUITests: XCTestCase {
     @MainActor
+    func testSuggestedScenarioStartsEmptyAndCanBeDismissed() {
+        continueAfterFailure = false
+        let app = launch()
+        let suggestion = app.buttons[AccessibilityID.openWhatIf]
+        reveal(suggestion, in: app)
+        suggestion.tap()
+        let amount = app.textFields[AccessibilityID.whatIfAmount]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons[AccessibilityID.whatIfReset].exists)
+        app.navigationBars.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Assistant"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTypedRentIncreaseOpensEditableScenario() {
+        continueAfterFailure = false
+        let app = launch()
+        let field = app.descendants(matching: .any).matching(identifier: AccessibilityID.assistantQuestion).firstMatch
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("What if rent increases by 200 EUR?")
+        let ask = app.buttons[AccessibilityID.assistantAsk]
+        reveal(ask, in: app)
+        ask.tap()
+        let amount = app.textFields[AccessibilityID.whatIfAmount]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertEqual(amount.value as? String, "200")
+        let result = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                         "Scenario net flow", "1,488.52")).firstMatch
+        reveal(result, in: app)
+        app.navigationBars.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Assistant"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testForecastOpensFreshScenarioAndReturnsToAnswer() {
+        continueAfterFailure = false
+        let app = launch()
+        let question = app.buttons[AccessibilityID.assistantForecast]
+        reveal(question, in: app)
+        question.tap()
+        let scenario = app.buttons[AccessibilityID.openWhatIf]
+        XCTAssertTrue(app.navigationBars["Answer"].waitForExistence(timeout: 10))
+        scenario.tap()
+        let amount = app.textFields[AccessibilityID.whatIfAmount]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons[AccessibilityID.whatIfReset].exists)
+        app.navigationBars.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Answer"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testForecastKeepsCurrenciesSeparateAndHidesHistoricalFilters() {
         continueAfterFailure = false
         let app = launch()

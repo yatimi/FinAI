@@ -5583,13 +5583,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end."
+            "value": "Explore spending, income, cash flow and recurring payments. Estimate expenses through month end or try a change to this month’s forecast."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Переглядайте витрати, доходи й грошовий потік. Знаходьте регулярні платежі й можливі підписки або оцінюйте витрати до кінця місяця."
+            "value": "Переглядайте витрати, доходи, грошовий потік і регулярні платежі. Оцініть витрати до кінця місяця або змоделюйте зміну прогнозу на цей місяць."
           }
         }
       }
@@ -6705,13 +6705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try a change that isn’t in your transactions yet, using this month’s currency. The amount adjusts the starting forecast without changing transactions, budgets, goals or account balances. The scenario is cleared when you close the forecast."
+            "value": "Try one change to this month’s forecast that has not been recorded yet. Transactions, budgets, goals and balances stay unchanged. The scenario is temporary."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спробуйте зміну, якої ще немає серед операцій, у валюті цього місяця. Сума змінить початковий прогноз, але не операції, бюджети, цілі чи баланси рахунків. Сценарій зникне після закриття прогнозу."
+            "value": "Змоделюйте одну ще не записану зміну прогнозу на цей місяць. Операції, бюджети, цілі та залишки не зміняться. Сценарій тимчасовий."
           }
         }
       }
@@ -8412,6 +8412,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Переглянути відповідні списання"
+          }
+        }
+      }
+    },
+    "assistantWhatIfQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What if my expenses or income change?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що буде, якщо зміняться витрати або дохід?"
+          }
+        }
+      }
+    },
+    "assistantInvalidScenario": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try one change this month, for example “What if rent increases by 200 EUR?” Use a positive amount without grouping separators and specify the currency."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спробуйте одну зміну за цей місяць, наприклад «Що буде, якщо оренда зросте на 200 EUR?». Введіть додатну суму без розділювачів груп цифр і вкажіть валюту."
           }
         }
       }
