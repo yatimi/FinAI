@@ -180,6 +180,77 @@ struct MonthForecastTests {
         }
     }
 
+    @Test func assistantUsesTheSameScheduleAndOnlyShowsActualEvidence() throws {
+        let account = UUID()
+        let rows = try ["2026-08-20", "2026-08-27", "2026-09-03"].map { try row(10, $0, account: account) }
+        let snapshot = try FinanceSnapshot(accounts: [], transactions: rows + [
+            row(310, "2026-08-10"), row(3, "2026-09-04", kind: .refund),
+            row(99, "2026-09-09", account: account), row(120, "2026-09-05", currency: .usd)
+        ])
+        let report = try forecast(snapshot.transactions, on: "2026-09-05")
+        let answer = try FinancialAssistant().answer(.init(kind: .monthForecast), snapshot: snapshot,
+                                                     date: date("2026-09-05"), calendar: calendar)
+        #expect(answer.result == .forecast(report))
+        let eur = try #require(report.currencies.first { $0.recorded.currency == .eur })
+        let usd = try #require(report.currencies.first { $0.recorded.currency == .usd })
+        #expect(usd.projection == nil)
+        #expect(usd.upcoming.isEmpty)
+        #expect(eur.upcoming.map(\.date) == (try ["2026-09-10", "2026-09-17", "2026-09-24"].map(date)))
+        #expect(Set(eur.upcoming.map(\.id)).count == 3)
+        #expect(eur.recurringTotal.amount == 30)
+        #expect(eur.projection?.remainingRecurringExpenses == eur.recurringTotal)
+        #expect(eur.projection?.remainingExpenses.amount == 280)
+        #expect(eur.projection?.netSpending.amount == 287)
+        let payment = try #require(eur.upcoming.first?.payment)
+        let detail = try #require(answer.drilldown(paymentID: payment.id))
+        #expect(detail.transactions(in: snapshot) == Array(rows.reversed()))
+        #expect(answer.drilldown(start: answer.interval.start, currency: .eur) == nil)
+    }
+
+    @Test func annualChargeRemainsVisibleWithoutEnoughHistoryForAProjection() throws {
+        let account = UUID()
+        let rows = try ["2023-01-20", "2024-01-20", "2025-01-20"].map { try row(50, $0, account: account) }
+        let report = try forecast(rows, on: "2026-01-19")
+        let currency = try #require(report.currencies.first)
+        #expect(currency.projection == nil)
+        #expect(currency.upcoming.map(\.date) == [try date("2026-01-20")])
+        #expect(currency.recurringTotal.amount == 50)
+        #expect(try forecast(rows, on: "2026-01-20").currencies.isEmpty)
+    }
+
+    @Test func lastDayHasNoFuturePaymentsAndAccountsStayDistinct() throws {
+        var rows: [Transaction] = []
+        for account in [UUID(), UUID()] {
+            rows += try ["2026-05-31", "2026-06-30", "2026-07-31"].map { try row(15, $0, account: account) }
+        }
+        let report = try forecast(rows, on: "2026-08-30")
+        let currency = try #require(report.currencies.first)
+        #expect(Set(currency.upcoming.map(\.id)).count == 2)
+        #expect(currency.recurringTotal.amount == 30)
+        let end = try forecast(rows, on: "2026-08-31")
+        #expect(end.remainingDays == 0)
+        #expect(end.currencies.first?.upcoming.isEmpty == true)
+        #expect(end.currencies.first?.projection?.remainingExpenses.amount == 0)
+    }
+
+    @Test func forecastQuestionsCannotInheritSpendingFilters() throws {
+        let query = AssistantQuery(kind: .monthForecast)
+        let parser = AssistantForecastQuestion()
+        #expect(parser.resolve("Сколько у меня ещё спишется до конца месяца?") == query)
+        #expect(parser.resolve("What payments are coming up this month?") == query)
+        #expect(parser.resolve("How much can I spend this month?") == nil)
+        #expect(parser.resolve("Upcoming payments in USD") == nil)
+        for text in ["And last month?", "And at REWE?", "А доход?"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try AssistantFollowUp().resolve(text, previous: query) }
+        }
+        for invalid in [AssistantQuery(kind: .monthForecast, period: .lastMonth),
+                        .init(kind: .monthForecast, excludedMerchant: "Rent"), .init(kind: .monthForecast, category: .shopping)] {
+            #expect(throws: AssistantError.unsupportedQuestion) {
+                try FinancialAssistant().answer(invalid, snapshot: .empty, date: TestFixtures.date, calendar: calendar)
+            }
+        }
+    }
+
     private func forecast(_ rows: [Transaction], on day: String) throws -> MonthForecast {
         try MonthForecastService().forecast(rows, on: date(day), calendar: calendar)
     }

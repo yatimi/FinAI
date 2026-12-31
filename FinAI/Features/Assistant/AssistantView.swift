@@ -55,6 +55,8 @@ struct AssistantView: View {
                         store.send(.suggested(.init(kind: .possibleSubscriptions, period: .history)))
                     }
                     .accessibilityIdentifier(AccessibilityID.assistantSubscriptions)
+                    Button(.assistantForecastQuestion) { store.send(.suggested(.init(kind: .monthForecast))) }
+                        .accessibilityIdentifier(AccessibilityID.assistantForecast)
                 }
                 Section(.assistantYourQuestion) {
                     Group {
@@ -112,7 +114,11 @@ struct AssistantView: View {
     private var answerContent: some View {
         List {
             if let answer = store.answer {
-                if case let .recurring(payments) = answer.result {
+                if case let .forecast(report) = answer.result {
+                    AssistantForecastView(report: report, accounts: store.snapshot.accounts) {
+                        store.send(.showPayment($0))
+                    }
+                } else if case let .recurring(payments) = answer.result {
                     AssistantRecurringView(payments: payments, accounts: store.snapshot.accounts,
                                            subscriptionsOnly: answer.query.kind == .possibleSubscriptions,
                                            switchScope: { store.send(.switchRecurringScope) },

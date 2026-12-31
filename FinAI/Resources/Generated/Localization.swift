@@ -118,14 +118,16 @@ internal enum FinanceStrings {
   internal static let assistantFollowUpThisMonth = FinanceStrings.tr("Localizable", "assistantFollowUpThisMonth", fallback: "And this month?")
   /// And the previous three full months?
   internal static let assistantFollowUpThreeMonths = FinanceStrings.tr("Localizable", "assistantFollowUpThreeMonths", fallback: "And the previous three full months?")
+  /// How much more might I spend this month?
+  internal static let assistantForecastQuestion = FinanceStrings.tr("Localizable", "assistantForecastQuestion", fallback: "How much more might I spend this month?")
   /// Only transactions marked as income are included, separately for each currency. Refunds and transfers are excluded.
   internal static let assistantIncomeExplanation = FinanceStrings.tr("Localizable", "assistantIncomeExplanation", fallback: "Only transactions marked as income are included, separately for each currency. Refunds and transfers are excluded.")
   /// How much did I earn this month?
   internal static let assistantIncomeQuestion = FinanceStrings.tr("Localizable", "assistantIncomeQuestion", fallback: "How much did I earn this month?")
   /// Couldn’t understand this question. Try rephrasing it or choose a suggested question.
   internal static let assistantInterpretationFailed = FinanceStrings.tr("Localizable", "assistantInterpretationFailed", fallback: "Couldn’t understand this question. Try rephrasing it or choose a suggested question.")
-  /// Explore spending, income and cash flow by period. Find recurring payments and possible subscriptions in your saved history.
-  internal static let assistantIntroduction = FinanceStrings.tr("Localizable", "assistantIntroduction", fallback: "Explore spending, income and cash flow by period. Find recurring payments and possible subscriptions in your saved history.")
+  /// Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end.
+  internal static let assistantIntroduction = FinanceStrings.tr("Localizable", "assistantIntroduction", fallback: "Explore spending, income and cash flow. Find recurring payments and possible subscriptions, or estimate expenses through month end.")
   /// The on-device assistant doesn’t support this language. You can still use suggested questions.
   internal static let assistantLanguageUnavailable = FinanceStrings.tr("Localizable", "assistantLanguageUnavailable", fallback: "The on-device assistant doesn’t support this language. You can still use suggested questions.")
   /// How much did I spend last month?
@@ -138,14 +140,20 @@ internal enum FinanceStrings {
   internal static let assistantModelNotReady = FinanceStrings.tr("Localizable", "assistantModelNotReady", fallback: "Apple Intelligence isn’t ready yet. Use a suggested question while you wait.")
   /// FinAI can’t use Apple Intelligence right now. Check its availability or choose a suggested question.
   internal static let assistantModelUnavailable = FinanceStrings.tr("Localizable", "assistantModelUnavailable", fallback: "FinAI can’t use Apple Intelligence right now. Check its availability or choose a suggested question.")
+  /// Today is the last day of the month. No days remain to forecast.
+  internal static let assistantMonthComplete = FinanceStrings.tr("Localizable", "assistantMonthComplete", fallback: "Today is the last day of the month. No days remain to forecast.")
   /// No net spending changes by category.
   internal static let assistantNoCategoryChanges = FinanceStrings.tr("Localizable", "assistantNoCategoryChanges", fallback: "No net spending changes by category.")
   /// Percentage change requires positive net spending in the previous period.
   internal static let assistantNoRatio = FinanceStrings.tr("Localizable", "assistantNoRatio", fallback: "Percentage change requires positive net spending in the previous period.")
   /// No possible subscriptions found. Look for at least three matching payments categorized as Subscriptions.
   internal static let assistantNoSubscriptions = FinanceStrings.tr("Localizable", "assistantNoSubscriptions", fallback: "No possible subscriptions found. Look for at least three matching payments categorized as Subscriptions.")
+  /// No recurring charges detected for the rest of this month.
+  internal static let assistantNoUpcoming = FinanceStrings.tr("Localizable", "assistantNoUpcoming", fallback: "No recurring charges detected for the rest of this month.")
   /// Only possible subscriptions
   internal static let assistantOnlySubscriptions = FinanceStrings.tr("Localizable", "assistantOnlySubscriptions", fallback: "Only possible subscriptions")
+  /// View matching charges
+  internal static let assistantPaymentHistory = FinanceStrings.tr("Localizable", "assistantPaymentHistory", fallback: "View matching charges")
   /// Possible subscriptions
   internal static let assistantPossibleSubscriptions = FinanceStrings.tr("Localizable", "assistantPossibleSubscriptions", fallback: "Possible subscriptions")
   /// Preceding three months
@@ -166,6 +174,8 @@ internal enum FinanceStrings {
   internal static let assistantRecurringQuestion = FinanceStrings.tr("Localizable", "assistantRecurringQuestion", fallback: "What recurring payments do I have?")
   /// Based on all saved history through today. A matching pattern does not confirm an active subscription.
   internal static let assistantRecurringScope = FinanceStrings.tr("Localizable", "assistantRecurringScope", fallback: "Based on all saved history through today. A matching pattern does not confirm an active subscription.")
+  /// Estimated expenses from tomorrow
+  internal static let assistantRemainingExpenses = FinanceStrings.tr("Localizable", "assistantRemainingExpenses", fallback: "Estimated expenses from tomorrow")
   /// Include this merchant
   internal static let assistantRemoveExclusion = FinanceStrings.tr("Localizable", "assistantRemoveExclusion", fallback: "Include this merchant")
   /// Choose the recipient of your rent payments. All expenses and refunds for this merchant will be excluded, even payments unrelated to rent. Other Housing transactions stay included.
@@ -180,8 +190,12 @@ internal enum FinanceStrings {
   internal static let assistantThisMonthQuestion = FinanceStrings.tr("Localizable", "assistantThisMonthQuestion", fallback: "How much did I spend this month?")
   /// How much did I spend in the previous three full months?
   internal static let assistantThreeMonthsQuestion = FinanceStrings.tr("Localizable", "assistantThreeMonthsQuestion", fallback: "How much did I spend in the previous three full months?")
-  /// Choose a suggested question. Recurring payments use all saved history. Periods apply to spending, income and cash flow.
-  internal static let assistantUnsupportedQuestion = FinanceStrings.tr("Localizable", "assistantUnsupportedQuestion", fallback: "Choose a suggested question. Recurring payments use all saved history. Periods apply to spending, income and cash flow.")
+  /// Choose a suggested question. Forecasts cover the rest of this month. Recurring payments use all saved history. Period filters apply to spending, income and cash flow.
+  internal static let assistantUnsupportedQuestion = FinanceStrings.tr("Localizable", "assistantUnsupportedQuestion", fallback: "Choose a suggested question. Forecasts cover the rest of this month. Recurring payments use all saved history. Period filters apply to spending, income and cash flow.")
+  /// Estimates start tomorrow and include the last day of the month. Recurring payments are already included in the expense estimate. Dates and amounts may change.
+  internal static let assistantUpcomingExplanation = FinanceStrings.tr("Localizable", "assistantUpcomingExplanation", fallback: "Estimates start tomorrow and include the last day of the month. Recurring payments are already included in the expense estimate. Dates and amounts may change.")
+  /// Expected payments through month end
+  internal static let assistantUpcomingPayments = FinanceStrings.tr("Localizable", "assistantUpcomingPayments", fallback: "Expected payments through month end")
   /// View last month’s transactions
   internal static let assistantViewPreviousTransactions = FinanceStrings.tr("Localizable", "assistantViewPreviousTransactions", fallback: "View last month’s transactions")
   /// View transactions

@@ -31,7 +31,7 @@ struct AssistantFeature {
         @Presents var detail: TransactionDetailFeature.State?
 
         func isCurrent(on date: Date) -> Bool {
-            let unit: Calendar.Component = previousQuery?.kind.isRecurring == true ? .day : .month
+            let unit: Calendar.Component = previousQuery?.kind.usesReportingDay == true ? .day : .month
             return calendar.isDate(date, equalTo: referenceDate, toGranularity: unit)
         }
 
@@ -100,11 +100,15 @@ struct AssistantFeature {
                         guard let previous, let answer = state.answer, answer.query == previous, !state.isLoading else {
                             throw AssistantError.unsupportedQuestion
                         }
+                        let paymentIDs = Set(answer.evidencePayments.map(\.id))
+                        if case .forecast = answer.result, paymentIDs.isEmpty {
+                            throw AssistantError.unsupportedQuestion
+                        }
                         state.question = ""
                         state.failure = nil
                         state.isAnswerPresented = true
-                        if case let .recurring(payments) = answer.result, payments.count == 1, let payment = payments.first {
-                            return .send(.showPayment(payment.id))
+                        if paymentIDs.count == 1, let id = paymentIDs.first {
+                            return .send(.showPayment(id))
                         }
                         // With multiple currencies or a comparison, let the user pick a total.
                         if answer.comparison == nil, answer.totals.count == 1, let total = answer.totals.first {
@@ -116,7 +120,8 @@ struct AssistantFeature {
                         guard let previous, previous.kind.isSpending, !state.isLoading else { throw AssistantError.unsupportedQuestion }
                         return chooseRentMerchant(&state, query: previous)
                     }
-                    let query = try AssistantRecurringQuestion().resolve(question, previous: previous)
+                    let query = try AssistantForecastQuestion().resolve(question)
+                        ?? AssistantRecurringQuestion().resolve(question, previous: previous)
                         ?? AssistantFollowUp().resolve(question, previous: previous)
                         ?? AssistantPeriodQuestion().resolve(question)
                         ?? AssistantFlowQuestion().resolve(question)
@@ -165,7 +170,7 @@ struct AssistantFeature {
                       let query = try? AssistantFollowUp().applying(merchant: merchant, to: previous) else { return .none }
                 return start(&state, query: query, question: "", preservingPresentation: true)
             case let .followUp(period):
-                guard !state.isLoading, let previous = state.previousQuery, !previous.kind.isRecurring, period != .history,
+                guard !state.isLoading, let previous = state.previousQuery, !previous.kind.usesReportingDay, period != .history,
                       state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
                     return .none
                 }
@@ -180,7 +185,7 @@ struct AssistantFeature {
                 guard state.calendar.isDate(now, equalTo: state.referenceDate, toGranularity: .month) else {
                     return .send(.contextUpdated(state.snapshot, now, state.calendar))
                 }
-                if case let .success(answer) = result, answer.query.kind.isRecurring,
+                if case let .success(answer) = result, answer.query.kind.usesReportingDay,
                    !state.calendar.isDate(now, inSameDayAs: state.referenceDate) {
                     state.referenceDate = now
                     state.clearContext()

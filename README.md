@@ -164,6 +164,10 @@ Spending uses expenses minus refunds recorded in the current month and category.
 
 ## Month-end forecast
 
+In **Home → Assistant**, ask **How much more might I spend this month?** or type “What payments are coming up this month?”. The offline answer shows estimated expenses from tomorrow through month end separately from the whole month’s net spending. Expected recurring charges are already included in the remaining estimate. Tap a dated payment to inspect the past charges behind its pattern. Dates and amounts can change.
+
+A recurring charge can still appear when the previous month lacks enough history for a full forecast, for example an annual renewal. In that case the assistant shows the known pattern and marks the overall estimate as unavailable.
+
 Open **Plan → Month-end forecast** for an end-of-day estimate of net spending and net flow, separately for each original currency. Expand **How this is calculated** to see recorded expenses, refunds and income alongside assumed remaining amounts. **Assumptions and limits** explains the method.
 
 Ordinary expenses from the previous calendar month are averaged over its calendar days and applied from tomorrow to month end. Active detected recurring expenses are excluded from that average and scheduled by their original cadence and expected dates, preserving month-end anchors. Already posted payments are counted once; stale patterns are not scheduled. Income is assumed to reach the previous month’s recorded total, or the current recorded total if higher. On the final day, only recorded amounts remain. Refunds are included only when recorded; transfers, adjustments, unknown entries and transactions dated after today are excluded.

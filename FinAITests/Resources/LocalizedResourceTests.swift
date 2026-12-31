@@ -20,6 +20,7 @@ struct LocalizedResourceTests {
         #expect(ukrainian(.column(2, "Amount %@ %lld")) == "Стовпець 2: Amount %@ %lld")
         #expect(ukrainian(.row(42)) == "Рядок 42")
         #expect(ukrainian(Transaction.Kind.refund.title) == "Повернення коштів")
+        #expect(AssistantForecastQuestion().resolve(ukrainian(.assistantForecastQuestion)) == .init(kind: .monthForecast))
         let recurring = AssistantRecurringQuestion()
         let all = try recurring.resolve(ukrainian(.assistantRecurringQuestion), previous: nil)
         #expect(all?.kind == .recurringPayments)
