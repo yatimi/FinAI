@@ -7,9 +7,9 @@
 
 A local-first personal finance app for iOS for importing transactions, understanding spending and planning savings.
 
-Version **0.3.0** is the latest source release. Build and run it with Xcode; no App Store or TestFlight distribution is included. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
+This README describes FinAI **0.4.0**. For published source, see [GitHub Releases](https://github.com/yatimi/FinAI/releases/latest). Build and run FinAI with Xcode. There is no App Store or TestFlight distribution. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
 
-**Device testing.** Version 0.3.0 was tested on the iOS Simulator. Store protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver remain unverified on a physical iPhone. Use the demo data to explore the app.
+**Device testing.** Store protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver remain unverified on a physical iPhone. Use the demo data to explore the app.
 
 ## Available today
 
@@ -28,6 +28,7 @@ Version **0.3.0** is the latest source release. Build and run it with Xcode; no 
 - Transaction details with original descriptions, categories, source and account information
 - An explainable month-end spending and net-flow forecast using previous-month activity and detected recurring expenses, separated by currency
 - Temporary current-month what-if scenarios for additional expenses/income or reductions of estimated remaining amounts
+- A temporary daily budget until payday based on funds, bills and a buffer you confirm
 - Repeating monthly category budgets with exact limits, net spending, remaining amounts and overspend per original currency
 - Local savings goals with editable targets, deadlines and manually recorded savings; deterministic remaining amounts and monthly contribution schedules
 - Personal debts in either direction, with optional due dates, dated partial repayments and exact remaining amounts in the original currency
@@ -138,7 +139,7 @@ Choose **How much did I earn this month?**, then **And last month?** and **And c
 
 Income and cash flow support period changes and switching between the two measures. Comparisons, category and merchant filters, and rent exclusions apply to spending only.
 
-On `develop` for 0.4.0, try **How much did I spend in the previous three full months?** In December this covers September 1 through November 30. Choose **Filter by merchant → REWE**, then **View transactions** for a currency. With demo data only two of those three completed months contain records. Totals reflect saved transactions and may be incomplete.
+Try **How much did I spend in the previous three full months?** In December this covers September 1 through November 30. Choose **Filter by merchant → REWE**, then **View transactions** for a currency. With demo data only two of those three completed months contain records. Totals reflect saved transactions and may be incomplete.
 
 You can also return to the question field and type “And at REWE?” or “Show transactions”. With multiple currencies or a comparison, choose the total to inspect. Switching periods keeps the current filters. **Without rent…** excludes every expense and refund at the saved merchant you select, including unrelated payments there. You can remove this exclusion.
 
@@ -146,7 +147,7 @@ Choose **Compare with the preceding three months** from a three-month answer to 
 
 Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Income and cash flow use supported phrases on the device. Additional spending questions use Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates net spending as expenses minus refunds separately in each currency.
 
-The last successful query provides context until you clear it, the data changes or the calendar month changes. Recurring payment results also expire when the reporting day changes. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
+The last successful query provides context until you clear it, the data changes or the calendar month changes. Recurring payment results and forecasts also expire when the reporting day changes. Opening the payday calculator clears the previous query. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
 
 ## Regular payments
 

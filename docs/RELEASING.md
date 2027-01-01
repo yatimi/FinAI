@@ -20,7 +20,7 @@ These are provisional capability targets, not delivery dates. Split or adjust sc
 | 0.1.0 | Local foundation, demo, CSV import, merchant suggestions, search and basic analytics |
 | 0.2.0 | Recurring payments and subscriptions, improved import and duplicate review |
 | 0.3.0 | Spending assistant, initial goals/budgets/forecast/what-if/debts, and text-based Sparkasse PDF import |
-| 0.4.0 | Broader assistant queries and richer planning, subject to a separately agreed scope |
+| 0.4.0 | Three-month comparisons, income and cash flow, recurring and upcoming payments, what-if questions and a budget until payday |
 | 0.5.0 | Document, screenshot and receipt import |
 | 1.0.0 | Validated everyday-use experience |
 
@@ -33,7 +33,7 @@ The 0.3.0 source release defers physical iPhone verification. The release notes 
 - Run `StoreFileProtectionTests` and confirm the physical-device test runs. Check that the store and SQLite sidecars use Complete Data Protection. Verify protected files are inaccessible while locked and that data remains intact after unlocking.
 - Open a transaction editor, change a field and enter the app switcher. Confirm the preview hides the editor and financial data. Return to the app and confirm the unsaved edit remains.
 - With Foundation Models available, ask a free-text question about spending at a saved merchant last month. Compare the answer and transaction list with the same filters. Check that an unsupported period such as spring is rejected.
-- Use VoiceOver to navigate a transaction, its amount and currency, a spending chart and a budget summary.
+- Use VoiceOver to navigate a transaction, its amount and currency, a spending chart and a budget summary. Check the date range and currency in an assistant answer, then enter a payday budget and verify that VoiceOver reads the daily amount or shortfall.
 
 Record the device model, iOS version, tested revision and results without personal data or device identifiers.
 
