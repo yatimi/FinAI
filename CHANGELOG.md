@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — Unreleased
+## 0.4.0 — 2027-01-01
 
 The assistant now connects questions about past spending with short-term planning.
 
