@@ -7,9 +7,9 @@
 
 A local-first personal finance app for iOS for importing transactions, understanding spending and planning savings.
 
-Version **0.3.0** is the latest source release. Build and run it with Xcode; no App Store or TestFlight distribution is included. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
+This README describes FinAI **0.4.0**. For published source, see [GitHub Releases](https://github.com/yatimi/FinAI/releases/latest). Build and run FinAI with Xcode. There is no App Store or TestFlight distribution. See the [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md).
 
-**Device testing.** Version 0.3.0 was tested on the iOS Simulator. Store protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver remain unverified on a physical iPhone. Use the demo data to explore the app.
+**Device testing.** Store protection during lock and unlock, app-switcher previews with an editor open, live Foundation Models interpretation and VoiceOver remain unverified on a physical iPhone. Use the demo data to explore the app.
 
 ## Available today
 
@@ -28,11 +28,12 @@ Version **0.3.0** is the latest source release. Build and run it with Xcode; no 
 - Transaction details with original descriptions, categories, source and account information
 - An explainable month-end spending and net-flow forecast using previous-month activity and detected recurring expenses, separated by currency
 - Temporary current-month what-if scenarios for additional expenses/income or reductions of estimated remaining amounts
+- A temporary daily budget until payday based on funds, bills and a buffer you confirm
 - Repeating monthly category budgets with exact limits, net spending, remaining amounts and overspend per original currency
 - Local savings goals with editable targets, deadlines and manually recorded savings; deterministic remaining amounts and monthly contribution schedules
 - Personal debts in either direction, with optional due dates, dated partial repayments and exact remaining amounts in the original currency
 - Saved-transaction editing from a list swipe action or transaction details, with validation, explicit saving and preserved original values
-- A read-only spending assistant with suggested questions, optional on-device free-text interpretation, currency-separated results and transaction drilldowns
+- A read-only assistant for spending, income, cash flow, recurring payments and possible subscriptions, with links to the underlying transactions
 - English and Ukrainian interfaces with locale-aware money and date formatting
 - Settings with saved System, Light and Dark appearance, an iOS app-language shortcut and an in-app privacy explanation
 
@@ -130,15 +131,27 @@ Open **Home → Analytics** and browse calendar months, or return to **This mont
 
 Tap the selected-month total, a category or a merchant to see the contributing expenses and refunds. Open a transaction to inspect or correct it. These drilldowns preserve the search and filters on the Transactions tab. Calculations use exact Decimal amounts; currencies are never combined or converted.
 
-## Spending assistant
+## Financial assistant
 
-Open **Home → Assistant** to ask about recorded net spending for this month or last month, compare a selected month with its previous month, or choose one category or saved merchant. Suggested questions work without Apple Intelligence. Free-text interpretation uses Apple's on-device Foundation Models when the device, model and current language are supported.
+Open **Home → Assistant** to explore this month, last month or the previous three full calendar months. Suggested questions work without Apple Intelligence.
 
-The model receives only the question and returns a structured query. Swift validates the query, resolves an exact saved merchant and calculates results using the same spending analytics as the rest of the app. Answers show the interpreted scope, calendar month, original currencies, recorded category changes and links to contributing transactions. Expenses minus refunds determine net spending; income, transfers, adjustments and unknown entries are excluded. Results reflect saved data and may be incomplete.
+Choose **How much did I earn this month?**, then **And last month?** and **And cash flow?**. Income includes only transactions classified as income. Net flow adds refunds to income and subtracts expenses. Each currency has its own breakdown and transaction list. Transfers, adjustments and unknown transactions are excluded. These figures describe saved activity and cannot establish the available balance.
 
-After a successful answer, **And last month?** and **And this month?** keep the same spending query, category and excluded merchant while changing the calendar month. These buttons work without the model. The same short follow-ups can be typed in English, Russian or Ukrainian; complete category phrases such as “How much did I spend on groceries?” also work without the model. **Without rent…** (or the short typed follow-up) asks you to choose a saved merchant. Every expense and refund at that merchant is excluded from both months and transaction drilldowns, including any unrelated payments to it. Other housing transactions remain included. The answer displays the exclusion and provides an action to remove it. Other free-text questions still require the model. Context uses the last successful query and resets on Clear, data changes or a calendar-month change. Custom date ranges, account/currency filters, multiple category filters, automatic rent detection, broader contextual follow-ups, advice and data changes remain outside the supported scope. Unsupported or ambiguous queries require rephrasing or a suggested question. Questions and answers remain in memory while the assistant is open and are discarded when it closes. Answers are cleared when the financial data changes. No remote model, conversation storage or transaction upload is used.
+Income and cash flow support period changes and switching between the two measures. Comparisons, category and merchant filters, and rent exclusions apply to spending only.
+
+Try **How much did I spend in the previous three full months?** In December this covers September 1 through November 30. Choose **Filter by merchant → REWE**, then **View transactions** for a currency. With demo data only two of those three completed months contain records. Totals reflect saved transactions and may be incomplete.
+
+You can also return to the question field and type “And at REWE?” or “Show transactions”. With multiple currencies or a comparison, choose the total to inspect. Switching periods keeps the current filters. **Without rent…** excludes every expense and refund at the saved merchant you select, including unrelated payments there. You can remove this exclusion.
+
+Choose **Compare with the preceding three months** from a three-month answer to see what changed by category. In December, this compares September–November with June–August. Filters apply to both ranges. Open either total to see the records behind it. If one range has no matching records for a currency, as in the demo, the assistant flags the missing history and omits the change for that currency. Percentage changes require a positive baseline.
+
+Supported short follow-ups in English, Ukrainian and Russian work locally, as do complete category phrases such as “How much did I spend on groceries?”. Income and cash flow use supported phrases on the device. Additional spending questions use Apple’s on-device Foundation Models when available. The model receives only the question. Swift validates the scope and calculates net spending as expenses minus refunds separately in each currency.
+
+The last successful query provides context until you clear it, the data changes or the calendar month changes. Recurring payment results and forecasts also expire when the reporting day changes. Opening the payday calculator clears the previous query. Questions and answers remain in memory until the assistant closes. Rolling windows, arbitrary date ranges, account and currency filters, multiple categories, automatic rent detection, advice and data changes are unsupported.
 
 ## Regular payments
+
+In **Home → Assistant**, choose **What recurring payments do I have?** and then **Only possible subscriptions**. You can also ask **What subscriptions do I have?** directly. Both questions work offline and use all saved history through the time of the request. Select **View transactions** to inspect the exact charges in a series. Asking how much you spent on subscriptions instead gives a category total for the selected period, including one-off expenses and refunds.
 
 Open **Home → Analytics → Regular payments** to inspect possible repeating expenses. Detection requires at least three positive expenses with the same saved merchant, exact amount, currency and account. All payments in that group must follow consecutive weekly, monthly or yearly dates, anchored to the first payment. Posting tolerance is one day for weekly patterns and three days for monthly/yearly patterns. Same-day duplicates and irregular groups are omitted.
 
@@ -152,6 +165,10 @@ Spending uses expenses minus refunds recorded in the current month and category.
 
 ## Month-end forecast
 
+In **Home → Assistant**, ask **How much more might I spend this month?** or type “What payments are coming up this month?”. The offline answer shows estimated expenses from tomorrow through month end separately from the whole month’s net spending. Expected recurring charges are already included in the remaining estimate. Tap a dated payment to inspect the past charges behind its pattern. Dates and amounts can change.
+
+A recurring charge can still appear when the previous month lacks enough history for a full forecast, for example an annual renewal. In that case the assistant shows the known pattern and marks the overall estimate as unavailable.
+
 Open **Plan → Month-end forecast** for an end-of-day estimate of net spending and net flow, separately for each original currency. Expand **How this is calculated** to see recorded expenses, refunds and income alongside assumed remaining amounts. **Assumptions and limits** explains the method.
 
 Ordinary expenses from the previous calendar month are averaged over its calendar days and applied from tomorrow to month end. Active detected recurring expenses are excluded from that average and scheduled by their original cadence and expected dates, preserving month-end anchors. Already posted payments are counted once; stale patterns are not scheduled. Income is assumed to reach the previous month’s recorded total, or the current recorded total if higher. On the final day, only recorded amounts remain. Refunds are included only when recorded; transfers, adjustments, unknown entries and transactions dated after today are excluded.
@@ -160,11 +177,21 @@ The estimate requires expense or income history for that currency in the precedi
 
 ## What-if scenarios
 
+In **Home → Assistant**, try “What if rent increases by 200 EUR?” to see the effect of one additional expense on this month’s forecast. You can also ask “What if my income increases by 100 EUR?”, “What if my expenses decrease by 50 EUR?” or “What if my salary decreases by 100 EUR?”. Supported phrases work offline in English, Ukrainian and Russian. Use a positive amount without grouping separators, your regional decimal separator and an explicit currency code or €.
+
+Open **What if?** from an assistant forecast to enter your own change. Both routes use the same editable calculator as Plan. A rent increase affects only the current scenario. It does not update a recurring payment or project future months. Closing the assistant’s calculator discards the scenario.
+
 Open **Plan → Month-end forecast → What if?**. Choose one change, its original currency and a positive amount, then tap **Calculate scenario**. Compare baseline and scenario net spending and net flow, alongside the exact change in projected net flow.
 
 A scenario applies one unrecorded change to this month’s forecast. Additional expenses or income increase the corresponding forecast total. Reductions can affect only estimated remaining expenses or assumed remaining income; they cannot erase recorded transactions. Each calculation starts from the baseline, so repeated calculations do not accumulate changes. Refunds retain their recorded treatment and currencies stay separate. A currency needs an available baseline forecast.
 
 Scenarios are temporary: they never change transactions, budgets, goals or account balances. Reset clears the draft and result; closing the forecast discards them. Editing the input clears the old result. When the baseline changes, the result is cleared for recalculation. If its currency is no longer available, the draft amount is also cleared. This is a current-month comparison with the forecast’s existing assumptions; it does not assess affordability or predict goal completion.
+
+## Budget until payday
+
+Ask **“How much can I spend until payday?”** or choose the matching suggestion. Check the date (initially tomorrow), enter a currency code and the funds available now, then confirm unpaid bills due before payday and a safety buffer. The calculator uses only those inputs. Include each bill once, even if it also appears in the forecast.
+
+For example, €300 available with €80 in bills and a €20 buffer leaves €200. With six days to cover, including today and excluding payday, that gives €33.33 per day rounded down. If the set-aside exceeds available funds, the result shows a shortfall. Closing the calculator discards the plan.
 
 ## Savings goals
 

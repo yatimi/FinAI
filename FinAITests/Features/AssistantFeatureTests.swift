@@ -34,8 +34,8 @@ struct AssistantFeatureTests {
         await store.send(.task) { $0.availability = .deviceNotSupported }
         await store.send(.suggested(query)) { $0.requestID = id }
         await store.receive(.response(id, .success(answer))) { $0.requestID = nil; $0.answer = answer; $0.previousQuery = answer.query; $0.isAnswerPresented = true }
-        await store.send(.showTransactions(answer.report.month, .eur)) {
-            $0.drilldown = SpendingDrilldown(month: answer.report.month, currency: .eur)
+        await store.send(.showTransactions(answer.interval.start, .eur)) {
+            $0.drilldown = AssistantAnswer.Drilldown(query: query, interval: answer.interval, currency: .eur)
             $0.isDrilldownPresented = true
         }
         let transaction = try #require(store.state.drilldownTransactions.first)
@@ -170,7 +170,7 @@ struct AssistantFeatureTests {
         state.question = "Question"
         state.answer = try FinancialAssistant().answer(.init(kind: .spending), snapshot: .empty, date: date, calendar: calendar)
         state.previousQuery = state.answer?.query
-        state.drilldown = SpendingDrilldown(month: date, currency: .eur)
+        state.drilldown = AssistantAnswer.Drilldown(query: .init(kind: .spending), interval: try #require(state.answer?.interval), currency: .eur)
         state.isDrilldownPresented = true
         let store = TestStore(initialState: state) { AssistantFeature() }
         await store.send(.clearTapped) {
@@ -202,9 +202,9 @@ struct AssistantFeatureTests {
             $0.requestID = nil; $0.answer = answer; $0.previousQuery = second
         }
         #expect(store.state.isAnswerPresented)
-        let currency = try #require(answer.report.currencies.first?.currency)
-        await store.send(.showTransactions(answer.report.month, currency)) {
-            $0.drilldown = SpendingDrilldown(month: answer.report.month, currency: currency, group: .merchant(merchant))
+        let currency = try #require(answer.totals.first?.currency)
+        await store.send(.showTransactions(answer.interval.start, currency)) {
+            $0.drilldown = AssistantAnswer.Drilldown(query: second, interval: answer.interval, currency: currency)
             $0.isDrilldownPresented = true
         }
         #expect(store.state.drilldownTransactions.isEmpty == false)

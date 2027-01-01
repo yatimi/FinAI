@@ -10,6 +10,32 @@ import Testing
 @testable import FinAI
 
 struct GeneratedAssistantQueryTests {
+    @Test func threeFullMonthsAndComparisonMustBothBeExplicit() throws {
+        let total = GeneratedAssistantQuery(operation: .spending, period: .previousThreeFullMonths, merchant: "")
+        let merchant = GeneratedAssistantQuery(operation: .merchant, period: .previousThreeFullMonths, merchant: "REWE")
+        let comparison = GeneratedAssistantQuery(operation: .comparison, period: .previousThreeFullMonths, merchant: "")
+        let current = GeneratedAssistantQuery(operation: .spending, period: .thisMonth, merchant: "")
+        let explicit = "How much did I spend in the previous three full months?"
+        #expect(try total.validated(question: explicit).period == .previousThreeFullMonths)
+        #expect(try merchant.validated(question: "How much did I spend at REWE over the previous three full months?")
+                == AssistantQuery(kind: .merchant, period: .previousThreeFullMonths, merchant: "REWE"))
+        #expect(throws: AssistantError.unsupportedQuestion) { try current.validated(question: explicit) }
+        #expect(throws: AssistantError.unsupportedQuestion) {
+            try comparison.validated(question: explicit)
+        }
+        let request = "Compare spending in the previous three full months"
+        #expect(try comparison.validated(question: request) == AssistantQuery(kind: .comparison, period: .previousThreeFullMonths))
+        #expect(throws: AssistantError.unsupportedQuestion) { try total.validated(question: request) }
+        #expect(throws: AssistantError.unsupportedQuestion) {
+            try comparison.validated(question: request + " versus last month")
+        }
+        for question in ["Spending last three months", "Spending", "Spending last month",
+                         "Spending over the previous three full months at REWE", "Spending last three full months in USD",
+                         "Spending last three full months this month"] {
+            #expect(throws: AssistantError.unsupportedQuestion) { try total.validated(question: question) }
+        }
+    }
+
     @Test func modelCannotBroadenTheQuestion() throws {
         let cafe = GeneratedAssistantQuery(operation: .merchant, period: .thisMonth, merchant: "Cafe")
         #expect(try cafe.validated(question: "Spending at Café").merchant == "Cafe")

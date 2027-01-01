@@ -20,8 +20,7 @@ struct WhatIfPlanningService: Sendable {
         case .additionalIncome:
             income = try income.adding(scenario.money)
         case .reducedExpenses:
-            let remaining = try baseline.remainingVariableExpenses.adding(baseline.remainingRecurringExpenses)
-            guard scenario.money.amount <= remaining.amount else {
+            guard scenario.money.amount <= baseline.remainingExpenses.amount else {
                 throw WhatIfScenario.ScenarioError.exceedsRemainingExpenses
             }
             expenses = try expenses.subtracting(scenario.money)

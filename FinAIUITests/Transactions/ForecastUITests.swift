@@ -40,20 +40,39 @@ final class ForecastUITests: XCTestCase {
     }
 
     @MainActor
-    private func exerciseForecast(largeText: Bool) throws {
+    func testAssistantShowsUpcomingChargeAndOnlyItsRecordedEvidence() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        if largeText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
-        app.launchEnvironment["FINAI_TEST_CSV"] = """
+        importRows("""
             date,description,amount,currency,type
-            2026-08-01,Synthetic income,2000.00,EUR,income
             2026-08-10,Synthetic groceries,-310.00,EUR,expense
-            2026-09-02,Synthetic groceries,-50.00,EUR,expense
-            2026-09-30,Synthetic future record,-999.00,EUR,expense
-            """
+            2026-09-08,Weekly gym,-10.00,EUR,expense
+            2026-09-15,Weekly gym,-10.00,EUR,expense
+            2026-09-22,Weekly gym,-10.00,EUR,expense
+            """, into: app)
+        app.tabBars.buttons["Home"].tap()
+        app.buttons[AccessibilityID.openAssistant].tap()
+        let forecast = app.buttons[AccessibilityID.assistantForecast]
+        for _ in 0..<8 where !forecast.isHittable { app.swipeUp() }
+        forecast.tap()
+        let total = app.staticTexts["\(AccessibilityID.assistantRemainingExpenses)-EUR"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertTrue(total.label.contains("50.00"))
+        let payment = app.buttons[AccessibilityID.assistantUpcomingPayment]
+        for _ in 0..<8 where !payment.isHittable { app.swipeUp() }
+        XCTAssertTrue(payment.label.contains("September 29"))
+        XCTAssertTrue(payment.label.contains("10.00"))
+        payment.tap()
+        let list = app.collectionViews[AccessibilityID.assistantTransactions]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        XCTAssertEqual(list.buttons.count, 3)
+        XCTAssertEqual(list.buttons.matching(NSPredicate(format: "label CONTAINS %@", "10.00")).count, 3)
+    }
+
+    @MainActor
+    private func importRows(_ csv: String, into app: XCUIApplication) {
+        app.launchEnvironment["FINAI_TEST_CSV"] = csv
         app.launch()
         XCTAssertTrue(app.navigationBars["Import transactions"].waitForExistence(timeout: 15))
         let account = app.textFields[AccessibilityID.importAccountName]
@@ -68,6 +87,23 @@ final class ForecastUITests: XCTestCase {
         app.buttons[AccessibilityID.confirmSelectedImport].tap()
         app.alerts.buttons["Confirm import"].tap()
         XCTAssertTrue(app.collectionViews[AccessibilityID.transactionList].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func exerciseForecast(largeText: Bool) throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        importRows("""
+            date,description,amount,currency,type
+            2026-08-01,Synthetic income,2000.00,EUR,income
+            2026-08-10,Synthetic groceries,-310.00,EUR,expense
+            2026-09-02,Synthetic groceries,-50.00,EUR,expense
+            2026-09-30,Synthetic future record,-999.00,EUR,expense
+            """, into: app)
         app.tabBars.buttons["Plan"].tap()
         app.buttons[AccessibilityID.openMonthForecast].tap()
         XCTAssertTrue(app.navigationBars["Month-end forecast"].waitForExistence(timeout: 10))

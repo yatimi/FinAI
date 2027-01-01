@@ -76,7 +76,13 @@ final class AssistantUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         app.navigationBars.buttons["Clear"].tap()
-        XCTAssertFalse(changes.exists)
+        XCTAssertTrue(app.navigationBars["Assistant"].waitForExistence(timeout: 10))
+        XCTAssertTrue(changes.waitForNonExistence(timeout: 5))
+        // Large text can leave the first suggestion outside the visible portion of the list.
+        let suggestion = app.buttons[AccessibilityID.assistantThisMonth]
+        for _ in 0..<6 where !suggestion.isHittable { list.swipeDown() }
+        for _ in 0..<8 where !suggestion.isHittable { list.swipeUp() }
+        XCTAssertTrue(suggestion.isHittable)
     }
 
     @MainActor

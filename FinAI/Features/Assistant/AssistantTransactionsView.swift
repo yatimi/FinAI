@@ -13,23 +13,40 @@ struct AssistantTransactionsView: View {
 
     var body: some View {
         List {
-            if let drilldown = store.drilldown {
+            if let payment = store.drilldown?.payment {
                 Section {
-                    Text(drilldown.month, format: .dateTime.month(.wide).year())
+                    Text(verbatim: payment.merchant).font(.headline)
+                    if let account = store.snapshot.accounts.first(where: { $0.id == payment.id.accountID }) {
+                        LabeledContent(.account) { Text(verbatim: account.name) }
+                    }
+                    LabeledContent(.matchingPayments) { Text(payment.transactionIDs.count, format: .number) }
+                }
+            } else if let drilldown = store.drilldown {
+                Section {
+                    AssistantPeriodLabel(interval: drilldown.interval, period: drilldown.query.period)
                     Text(verbatim: drilldown.currency.code)
-                    if case let .merchant(merchant) = drilldown.group { Text(verbatim: merchant) }
-                    if case let .category(category) = drilldown.group { Text(category.title) }
-                    if let excluded = drilldown.excludedMerchant {
+                    if let merchant = drilldown.query.merchant { Text(verbatim: merchant) }
+                    if let category = drilldown.query.category { Text(category.title) }
+                    if let excluded = drilldown.query.excludedMerchant {
                         Text(.assistantExcludedMerchant)
                         Text(verbatim: excluded)
                     }
-                    Text(.spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
+                    if !drilldown.query.kind.isSpending {
+                        Text(drilldown.query.kind.answerTitle).font(.headline)
+                        Text(drilldown.query.kind.scopeExplanation).font(.footnote).foregroundStyle(.secondary)
+                    } else if drilldown.query.period != .previousThreeFullMonths {
+                        Text(.spendingDrilldownExplanation).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if drilldown.query.period == .previousThreeFullMonths {
+                        Text(.assistantRangeExplanation).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             }
-            if store.drilldownTransactions.isEmpty {
+            let rows = store.drilldownTransactions
+            if rows.isEmpty {
                 Text(.noMatchingTransactions)
             }
-            ForEach(store.drilldownTransactions) { transaction in
+            ForEach(rows) { transaction in
                 Button { store.send(.transactionTapped(transaction.id)) } label: {
                     TransactionRow(transaction: transaction).contentShape(Rectangle())
                 }
